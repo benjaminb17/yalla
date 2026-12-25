@@ -37,7 +37,7 @@ for (let i = 0; i < 36; i++) { const x = String(6 + (i >> 1)).padStart(2, '0') +
 // --- hors connexion : chaque fichier est rangé sous son empreinte ; une version est donc toujours cohérente ---
 const liste = (d, p = '') => fs.readdirSync(path.join(D, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? liste(path.join(d, e.name), p + e.name + '/') : p + e.name);
 const F = {}; for (const f of liste('.')) if (!/^(rappel\/|icones\/apercu|LICENCES|licences\/|sw\.js)/.test(f)) F[f] = crypto.createHash('sha256').update(fs.readFileSync(path.join(D, f))).digest('hex').slice(0, 12);
-const socle = Object.keys(F).filter(f => !/^(sons\/|voix\/)/.test(f)).concat('sons/raouche.mp3');
+const socle = Object.keys(F).filter(f => !/^(sons\/|voix\/|oreille\/)/.test(f)).concat('sons/raouche.mp3');
 ecrit('sw.js', fs.readFileSync(path.join(__dirname, 'sw.modele.js'), 'utf8').replace('/*F*/{}', JSON.stringify(F)).replace('/*SOCLE*/[]', JSON.stringify(socle)));
 ecrit('.nojekyll', '');
 console.log(Object.keys(F).length, 'fichiers,', socle.length, 'au premier chargement :', (socle.reduce((a, f) => a + fs.statSync(path.join(D, f)).size, 0) / 1e6).toFixed(2), 'Mo ;', vars.length, 'couleurs de secours');

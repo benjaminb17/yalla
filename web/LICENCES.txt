@@ -3,6 +3,11 @@ Yalla, le libanais : éléments tiers
 - Voix : modèle « tiny-voca-neural-levantine-code-switching » (oddadmix), licence Apache 2.0.
   Les sons MP3 ont été produits avec ce modèle. Fichiers voix/poids-*.json : ses poids, convertis en demi-précision.
 - Exécution du modèle dans le navigateur : onnxruntime-web 1.17.3 (Microsoft), licence MIT. Fichiers voix/ort*.
+- Écoute de la prononciation : modèle « zipa-small-crctc-500k » (ZIPA, anyspeech ; Zhu et al., ACL 2025), licence CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/deed.fr ; https://huggingface.co/anyspeech/zipa-small-crctc-500k
+  Modifications : version ONNX compressée (4 bits) préparée par Pronunciada (https://huggingface.co/kimitonatsu/pronunciada),
+  découpée ici en huit fichiers oreille/poids-*.bin. Le jugement (js/juge.js) est propre à Yalla.
+- Exécution de ce modèle : onnxruntime-web 1.31.1 (Microsoft), licence MIT. Fichiers oreille/ort*.
 - Polices : Lalezar et Readex Pro, licence SIL Open Font License 1.1.
 - Répétition espacée : algorithme FSRS-5, paramètres par défaut publiés.
 

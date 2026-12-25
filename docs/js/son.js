@@ -64,17 +64,29 @@ const Direct = (() => {
   };
 })();
 
-// Micro : enregistrer sa voix et la comparer au modèle. Rien n'est envoyé ni gardé.
+// Micro : enregistre une phrase et s'arrête tout seul quand la personne se tait. Rien n'est envoyé.
 const Micro = (() => {
-  let rec = null, flux = null, absent = !(navigator.mediaDevices && window.MediaRecorder);
+  let rec = null, flux = null, absent = !(navigator.mediaDevices && window.MediaRecorder), C = null, veille = 0;
+  const ranger = () => { clearInterval(veille); if (flux) flux.getTracks().forEach(t => t.stop()); if (C) C.close().catch(() => { }); C = flux = null; };
   return {
     get absent() { return absent; }, get actif() { return !!rec; },
-    async debut(auFin) {
-      try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { absent = true; throw e; }
-      const bouts = []; rec = new MediaRecorder(flux);
-      rec.ondataavailable = e => bouts.push(e.data);
-      rec.onstop = () => { flux.getTracks().forEach(t => t.stop()); const t = rec.mimeType; rec = null; auFin(new Blob(bouts, { type: t })); };
-      rec.start(); const r = rec; setTimeout(() => { if (rec === r) r.stop(); }, 7000);
+    // auto : fin après 0,9 s de silence ; niveau(x) : volume entre 0 et 1, pour l'affichage ; brut : sans retouche du téléphone, pour garder une voix
+    async debut(auFin, { max = 7000, auto = true, niveau, brut } = {}) {
+      try { flux = await navigator.mediaDevices.getUserMedia({ audio: brut ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true }); } catch (e) { absent = true; throw e; }
+      const bouts = [], r = rec = new MediaRecorder(flux, brut ? { audioBitsPerSecond: 96000 } : {}), t0 = Date.now(); let parle = 0, dernier = 0, fond = 1, vivant = false;
+      r.ondataavailable = e => bouts.push(e.data);
+      r.onstop = () => { ranger(); rec = null; auFin(new Blob(bouts, { type: r.mimeType }), vivant ? parle > 2 : null); };
+      r.start();
+      try {
+        C = new (window.AudioContext || window.webkitAudioContext)(); C.resume && C.resume().catch(() => { }); const an = C.createAnalyser(), v = new Float32Array(an.fftSize = 1024); C.createMediaStreamSource(flux).connect(an);
+        veille = setInterval(() => {
+          an.getFloatTimeDomainData(v); let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s / v.length); const t = Date.now(); if (s > 0) vivant = true; if (!vivant) return;
+          if (t - t0 > 120) fond = Math.min(fond, Math.max(s, .0015)); if (niveau) niveau(Math.min(1, s * 7));
+          if (s > Math.max(brut ? .005 : .012, fond * 3.5)) { parle += 1; dernier = t; }
+          if (auto && r.state === 'recording' && ((parle > 2 && t - dernier > 900) || (parle <= 2 && t - t0 > 5000))) r.stop();
+        }, 50);
+      } catch (e) { }
+      setTimeout(() => { if (rec === r && r.state !== 'inactive') r.stop(); }, max);
     },
     fin() { if (rec && rec.state !== 'inactive') rec.stop(); },
     // silhouette du son : 48 barres, silences coupés

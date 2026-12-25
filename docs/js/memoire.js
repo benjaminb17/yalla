@@ -88,7 +88,7 @@ const Mem = (() => {
       const x = JSON.parse(txt); if (!x || x.yalla !== 1) throw new Error('forme');
       const nb = v => typeof v === 'number' && isFinite(v), tx = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
       const tri = (o, re, f) => { const r = {}; for (const k of Object.keys(o || {}).slice(0, 5000)) { const v = re.test(k) && o[k] && typeof o[k] === 'object' && f(o[k], k); if (v) r[k] = v; } return r; }, ID = /^[\w-]{1,60}$/;
-      const O = x.opt || {}, opt = {}; if (['m', 'f', 'x'].includes(O.genre)) opt.genre = O.genre; if (typeof O.ar === 'boolean') opt.ar = O.ar; if ([10, 20, 40].includes(O.but)) opt.but = O.but; if (['alterne', 'f', 'm'].includes(O.voix)) opt.voix = O.voix; if (nb(O.t)) opt.t = Math.min(O.t, Date.now());
+      const O = x.opt || {}, opt = {}; if (['m', 'f', 'x'].includes(O.genre)) opt.genre = O.genre; if (typeof O.ar === 'boolean') opt.ar = O.ar; if (O.sansSons === true) opt.sansSons = true; if ([10, 20, 40].includes(O.but)) opt.but = O.but; if (['alterne', 'f', 'm'].includes(O.voix)) opt.voix = O.voix; if (nb(O.t)) opt.t = Math.min(O.t, Date.now());
       const b = {
         opt, cartes: tri(x.cartes, ID, c => ['s', 'd', 'l', 'n', 'o', 'e'].every(k => nb(c[k])) && { s: c.s, d: c.d, l: c.l, n: c.n, o: c.o, e: c.e }),
         lecons: tri(x.lecons, ID, l => nb(l.t) && { t: l.t, n: nb(l.n) ? l.n : 1, p: nb(l.p) ? l.p : 0 }),

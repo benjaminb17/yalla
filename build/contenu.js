@@ -667,4 +667,18 @@ const A = `ا|alif|â, ê|Une barre droite. Porte les voyelles.|باب|bêb
 ي|yê|y, î, ê|Deux points dessous.|يوم|yôm
 ة|tê marbouṭa|a, é|Seulement en fin de mot, marque du féminin.|قهوة|2ahwé
 ء|hamzé|2|Le petit arrêt.|لأ|la2`;
-module.exports = { U, L, V, P, S, A };
+
+// Leçons de départ : les sons et les lettres, avant les premiers mots. Tous les mots cités ont déjà un son enregistré.
+const D = [
+{ t: 'Ce que tu sais déjà', but: 'Douze lettres qui se lisent comme en français', sons: [], lettres: 'بتدفكلمنسزشج',
+  note: { k: 'abc', ar: 'ا ب ت', t: 'Comment lire', d: 'Le libanais est écrit ici en lettres latines, un peu comme dans les SMS des Libanais. Ces lettres-ci se lisent comme en français : b, t, d, f, k, l, m, n, s, z, ch et j. Tout se prononce, même la dernière consonne.', ex: 'بيت|bêt|maison;شمس|chams|soleil;جبل|jabal|montagne' },
+  mots: 'بيت|bêt|maison;شمس|chams|soleil;جبل|jabal|montagne', p: [] },
+{ t: 'Les voyelles', but: 'Courtes, longues, et le ê libanais', sons: ['ê'], lettres: 'اوية',
+  note: { k: 'a, â', ar: 'ا و ي', t: 'Courte ou longue', d: 'Le chapeau allonge la voyelle : â, ê, î, ô durent deux fois plus que a, é, i, o. « ou » est long lui aussi. En arabe, seules les longues s\'écrivent vraiment, avec alif, wêw ou yê.', ex: 'يوم|yôm|jour;وين|wên|où;كبير|kbîr|grand' },
+  mots: 'لبنان|libnên|Liban;يوم|yôm|jour;باب|bêb|porte' },
+{ t: 'Le souffle : 7 et h', but: 'Deux h que le français n\'a pas', sons: ['h', '7'], lettres: 'هح', mots: 'هون|hôn|ici;حبيبي|7abîbé|mon chéri;منيح|mnî7|bien' },
+{ t: 'La gorge : 2 et 3', but: 'Le petit arrêt et le son le plus libanais', sons: ['2', '3'], lettres: 'ءقع', mots: 'قهوة|2ahwé|café;عربي|3arabé|arabe;هلّق|halla2|maintenant' },
+{ t: 'kh, gh et r', but: 'Racler, vibrer, rouler', sons: ['kh', 'gh', 'r'], lettres: 'خغر', mots: 'خبز|khibiz|pain;غالي|ghâlé|cher;راس|râs|tête' },
+{ t: 'Les sons graves', but: 'ṣ, ṭ, ḍ, ẓ : la voyelle s\'assombrit', sons: ['ṣ ṭ ḍ ẓ'], lettres: 'صطضظ', mots: 'صيف|ṣêf|été;طيّب|ṭayyib|bon;ضيعة|ḍay3a|village' },
+{ t: 'Les consonnes doubles', but: 'Tenir la consonne, et deux lettres rares', sons: ['bb, mm…'], lettres: 'ثذ', mots: 'بدّي|baddé|je veux;ستّة|sitté|six;سكّر|sikkar|sucre' }];
+module.exports = { U, L, V, P, S, A, D };

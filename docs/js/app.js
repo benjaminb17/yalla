@@ -1,12 +1,14 @@
 // Les pages : parcours, escale, révision, conversation, sons, outils.
-let MOT = {}, UNITE = {}, COURS = { unites: [], lexique: [], verbes: [], pseudo: [], sons: [], lettres: [] };
+let MOT = {}, UNITE = {}, COURS = { unites: [], lexique: [], verbes: [], pseudo: [], sons: [], lettres: [], depart: [] };
 const $ = s => document.querySelector(s);
 const PRON = ['ana', 'inta', 'inté', 'houwwé', 'hiyyé', 'ni7na', 'into', 'hinné'], PRON_FR = ['je', 'tu (homme)', 'tu (femme)', 'il', 'elle', 'nous', 'vous', 'ils, elles'];
 const NAV = [['parcours', 'Parcours', 'route'], ['reviser', 'Réviser', 'cartes'], ['parler', 'Parler', 'bulle'], ['sons', 'Sons', 'onde'], ['outils', 'Outils', 'outils']];
 const OUTILS = [['lexique', 'Lexique'], ['verbes', 'Verbes'], ['alphabet', 'Alphabet'], ['carnet', 'Carnet'], ['reglages', 'Réglages']];
 const nb = (n, s, p) => `${n} ${n > 1 ? p || s + 's' : s}`;
 const uniteFinie = id => [...UNITE[id].lecons.map(l => l.id), id + '-dial'].every(Mem.fait);
-function prochaine() { for (const u of COURS.unites) { for (const l of u.lecons) if (!Mem.fait(l.id)) return l; if (!Mem.fait(u.id + '-dial')) return { id: u.id + '-dial', t: 'Dialogue : ' + u.dial.t, unite: u.id }; } return null; }
+const debute = () => COURS.unites.some(u => [...u.lecons.map(l => l.id), u.id + '-dial'].some(Mem.fait)), sonSuivant = () => COURS.depart.find(l => !Mem.fait(l.id));
+// les sons viennent d'abord ; qui a déjà commencé les mots les retrouve sur le parcours, sans y être renvoyé
+function prochaine() { const d = !Mem.S.opt.sansSons && !debute() && sonSuivant(); if (d) return d; for (const u of COURS.unites) { for (const l of u.lecons) if (!Mem.fait(l.id)) return l; if (!Mem.fait(u.id + '-dial')) return { id: u.id + '-dial', t: 'Dialogue : ' + u.dial.t, unite: u.id }; } return null; }
 const bouton = (tr, v = '', nom = 'Écouter') => `<button class="rond" data-son="${h(tr)}" data-v="${v}" aria-label="${nom} ${h(tr)}">${ic('son')}</button>`;
 const arabe = a => a && Mem.S.opt.ar ? `<span lang="ar" dir="rtl">${h(a)}</span>` : '';
 function listeMots(l, plus, drapeau) {
@@ -32,6 +34,7 @@ const PAGE = {
   parcours() {
     const s = Mem.serie(), n = Object.values(Mem.S.cartes).filter(c => c.n).length, d = Mem.dues().length;
     return `${Object.keys(Mem.S.jours).length ? `<section class="bande jour"><div><b>${s}</b><span>${s > 1 ? 'jours' : 'jour'} de suite</span></div><div><b>${n}</b><span>${n > 1 ? 'mots appris' : 'mot appris'} sur ${Object.keys(MOT).length}</span></div><div><b>${d}</b><span>à réviser ${d ? '<button class="lien" data-reviser>Réviser</button>' : 'aujourd\'hui'}</span></div><div class="but"><span>Tes sept derniers jours</span>${Quotidien.semaine()}</div></section>` : ''}${Quotidien.habitude()}
+    <section class="bande depart"><h2>Avant de partir : les sons et les lettres</h2><p>Sept petites leçons pour apprendre à entendre, lire et dire les sons du libanais. Mieux vaut les faire avant les mots.</p><div class="etapes">${COURS.depart.map(l => `<button data-lecon="${l.id}" class="${Mem.fait(l.id) ? 'faite' : l === sonSuivant() ? 'prochaine' : ''}"><i>${ic(Mem.fait(l.id) ? 'oui' : 'suite')}</i><b>${h(l.t)}</b><small>${h(l.but)}</small></button>`).join('')}</div></section>
     <section class="bande escales"><h2>Douze escales, douze timbres</h2><p>Trois leçons et un dialogue par escale. Suis l'ordre, ou va directement à ce qui te sert.</p><div class="timbres">${COURS.unites.map(u => `<a href="#${u.id}"><span class="timbre ${uniteFinie(u.id) ? 'obtenu' : ''}">${timbre(u.id)}<i>${h(u.lieu)}</i></span><b>${h(u.theme)}</b>${pastilles(u)}</a>`).join('')}</div></section>
     <section class="bande lire"><h2>Lire la transcription</h2><p>Les Libanais s'écrivent souvent en lettres latines, avec des chiffres pour les sons qui manquent. Ici, c'est la même idée, avec l'orthographe du français. Touche un mot pour l'entendre.</p>
       <div class="signes">${[['7', 'h très soufflé', 'ba7r'], ['3', 'a serré dans la gorge', '3ên'], ['2', 'petit arrêt de la voix', '2ahwé'], ['kh', 'jota espagnole', 'khibiz'], ['gh', 'r français', 'ghâlé'], ['r', 'r roulé', 'râs'], ['ê', 'è long, le son du Liban', 'libnên'], ['ṣ ṭ ḍ ẓ', 's t d z graves', 'ṣêf'], ['dd, ss', 'consonne appuyée', 'baddé']].map(([a, b, c]) => `<button data-son="${c}"><b>${a}</b><span>${b}</span><em>${c}</em></button>`).join('')}</div>
@@ -51,9 +54,10 @@ const PAGE = {
     return `<section class="bande tete-page"><h1>${d.length ? nb(d.length, 'mot') + ' à réviser' : C.length ? 'Rien à réviser pour l\'instant' : 'Tes révisions arriveront ici'}</h1><p>${C.length ? 'Chaque mot revient juste avant que tu l\'oublies. Dis la réponse à voix haute avant de la voir, puis note-toi honnêtement.' : 'Termine une première leçon : ses mots reviendront ensuite au bon moment, de plus en plus espacés.'}</p>${d.length ? `<button class="go grand" data-reviser>Réviser ${d.length > 20 ? '20 mots' : ''}</button>` : C.length ? `<button class="go grand" data-fragiles>M'entraîner sur les plus fragiles</button>` : `<button class="go grand" data-lecon="${(prochaine() || {}).id}">Commencer une leçon</button>`}</section>
     ${C.length ? `<section class="bande deux"><div><h2>Les sept prochains jours</h2><div class="barres">${J.map((n, i) => `<div><span>${i ? jours[(new Date().getDay() + i) % 7] : 'auj.'}</span><i><s style="width:${n / max * 100}%"></s></i><b>${n}</b></div>`).join('')}</div></div><div><h2>Solidité de tes ${C.length} mots</h2><div class="barres">${['Fragile', 'En cours', 'Solide', 'Ancré'].map((t, i) => `<div><span>${t}</span><i><s style="width:${F[i] / Math.max(1, ...F) * 100}%"></s></i><b>${F[i]}</b></div>`).join('')}</div></div></section>` : ''}`;
   },
-  parler: () => `<section class="bande tete-page"><h1>Parle libanais${Parler.sans ? '' : ' avec Claude'}</h1><p>${Parler.sans ? 'Rejoue les dialogues du cours à voix haute, puis continue avec l\'assistant de ton choix.' : 'Choisis une scène. Claude joue le personnage, te répond à ton niveau et corrige ce qui cloche. Il peut se tromper sur un usage précis.'}</p></section><section class="bande" id="causerie"></section>`,
+  parler: () => `<section class="bande tete-page"><h1>Parle libanais${Parler.sans ? '' : ' avec Claude'}</h1><p>${Parler.sans ? 'Rejoue les dialogues du cours à voix haute, puis continue avec l\'assistant de ton choix.' : 'Choisis une scène. Claude joue le personnage, te répond à ton niveau et corrige ce qui cloche. Il peut se tromper sur un usage précis.'}</p></section>${Micro.absent ? '' : `<section class="bande entrainer"><h2>Entraînement oral</h2><p>${Oreille.active ? 'Dix phrases que tu connais, à dire sans les lire. L\'appli te dit si on te comprend et quel son reprendre.' : 'Dix phrases à répéter au micro, en te comparant au modèle.'}</p>${Oreille.muet ? '<p class="actions"><button class="go" data-reparler>Reprendre les exercices oraux</button></p>' : `<p class="actions"><button class="go" data-oral-go>Parler maintenant</button>${Oreille.dispo && !Oreille.active ? '<a class="contour" href="#reglages" data-vers="b-oreille">Activer la correction</a>' : ''}</p>`}</section>`}<section class="bande" id="causerie"></section>`,
+  relecture: () => `<section class="bande tete-page"><h1>Relecture</h1><p>Tu parles libanais ? Merci de ton aide. Écoute, lis, et dis si c'est juste. ${Quotidien.WEB ? 'Sinon, écris ou dis ce qui cloche. Tu peux aussi prêter ta voix.' : 'Sinon, écris ce qui cloche.'} Rien ne part avant que tu touches « Envoyer mon retour ».</p></section><section class="bande" id="relecture"></section>`,
   sons: () => `<section class="bande tete-page"><h1>Les sons qui n'existent pas en français</h1><p>Écoute, compare, puis enregistre-toi. Ton enregistrement reste sur cette page et n'est envoyé nulle part.</p></section>
-    ${COURS.sons.map((s, i) => `<section class="bande son"><div class="lettre"><b>${h(s.k)}</b><span lang="ar" dir="rtl">${h(s.ar)}</span></div><div><h2>${h(s.t)}</h2><p>${h(s.d)}</p><div class="exemples">${s.ex.map(e => `<button data-son="${h(e.tr)}">${ic('son')}<b>${h(e.tr)}</b><span>${h(e.fr)}</span></button>`).join('')}</div>${Jeu.comparer(s.ex[0]).replace("M'enregistrer", `M'enregistrer sur « ${h(s.ex[0].tr)} »`)}</div><div>${s.p.length ? `<h3>Lequel entends-tu ?</h3>${quiz('son' + i, () => { const p = hasard(s.p), b = Math.random() * 2 | 0, v = hasard(Son.voix(p[0].tr).filter(x => Son.voix(p[1].tr).includes(x))) || ''; return { q: `<button class="ecouter" data-son="${h(p[b].tr)}" data-v="${v}">${ic('son')}Écouter</button>`, ch: p.map((x, k) => ({ t: `<b>${h(x.tr)}</b><span>${h(x.fr)}</span>`, ok: k === b })), son: p[b].tr, v }; })}` : ''}</div></section>`).join('')}`,
+    ${COURS.sons.map((s, i) => `<section class="bande son"><div class="lettre"><b>${h(s.k)}</b><span lang="ar" dir="rtl">${h(s.ar)}</span></div><div><h2>${h(s.t)}</h2><p>${h(s.d)}</p><div class="exemples">${s.ex.map(e => `<button data-son="${h(e.tr)}">${ic('son')}<b>${h(e.tr)}</b><span>${h(e.fr)}</span></button>`).join('')}</div>${Jeu.zone(s.ex[0]).replace('Touche le micro et répète', `Touche le micro et répète « ${h(s.ex[0].tr)} »`)}</div><div>${s.p.length ? `<h3>Lequel entends-tu ?</h3>${quiz('son' + i, () => { const p = hasard(s.p), b = Math.random() * 2 | 0, v = hasard(Son.voix(p[0].tr).filter(x => Son.voix(p[1].tr).includes(x))) || ''; return { q: `<button class="ecouter" data-son="${h(p[b].tr)}" data-v="${v}">${ic('son')}Écouter</button>`, ch: p.map((x, k) => ({ t: `<b>${h(x.tr)}</b><span>${h(x.fr)}</span>`, ok: k === b })), son: p[b].tr, v }; })}` : ''}</div></section>`).join('')}`,
   outils: o => `<section class="bande onglets"><nav class="scroll" aria-label="Outils">${OUTILS.map(([id, t]) => `<a href="#${id}" ${o === id ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav></section>${OUTIL[o]()}`
 };
 let filtre = '', recherche = '', combien = 60, verbe = 0, temps = 'pres', lettre = 0;
@@ -100,20 +104,21 @@ function aller() {
   $('#nav').innerHTML = NAV.map(([id, t, i]) => `<a href="#${id}" ${page === id ? 'aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('');
   if (!COURS.unites.length) return;
   accueillir(); $('#corps').innerHTML = UNITE[r] ? PAGE.escale(UNITE[r]) : page === 'outils' ? PAGE.outils(o) : PAGE[page]();
-  if (o === 'lexique') trouver(); if (o === 'reglages') Quotidien.etatHors(); if (page === 'parler') Parler.peindre(); quizzes(); if (nouvelle) scrollTo(0, 0); if (o === 'reglages') Quotidien.arriver();
+  if (o === 'lexique') trouver(); if (o === 'reglages') Quotidien.etatHors(); if (page === 'parler') Parler.peindre(); if (page === 'relecture') { if (nouvelle) Relecture.sommaire(); Relecture.peindre(); } quizzes(); if (nouvelle) scrollTo(0, 0); if (o === 'reglages') Quotidien.arriver();
 }
 // après un enregistrement ou une synchronisation : on rafraîchit sans toucher à un champ en cours de saisie
 let attenteRendu = 0;
-Mem.surChange(() => { clearTimeout(attenteRendu); attenteRendu = setTimeout(() => { if (Jeu.ouvert || ['sons', 'parler', 'alphabet', 'verbes'].includes(ici) || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) || (ici === 'carnet' && $('#c-fr') && ($('#c-fr').value || $('#c-tr').value))) return; const y = scrollY; aller(); scrollTo(0, y); }, 120); });
+Mem.surChange(() => { clearTimeout(attenteRendu); attenteRendu = setTimeout(() => { if (Jeu.ouvert || ['sons', 'parler', 'alphabet', 'verbes', 'relecture'].includes(ici) || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName) || (ici === 'carnet' && $('#c-fr') && ($('#c-fr').value || $('#c-tr').value))) return; const y = scrollY; aller(); scrollTo(0, y); }, 120); });
 let bulleT = 0;
 function dire(t, action) { const z = $('#mot-direct'); clearTimeout(bulleT); z.innerHTML = ''; z.append(t); if (action) { const b = document.createElement('button'); b.className = 'lien'; b.textContent = action[0]; b.onclick = () => { z.hidden = true; action[1](); }; z.append(' ', b); } z.hidden = false; bulleT = setTimeout(() => z.hidden = true, 6000); }
 Direct.suivre(() => { const z = $('#mot-direct'); if (Direct.etat === 'charge') { clearTimeout(bulleT); z.textContent = Direct.part < 1 ? `Chargement de la voix en direct (30 Mo, une seule fois) : ${Math.round(Direct.part * 100)} %` : 'La voix se prépare…'; z.hidden = false; } else if (Direct.etat === 'prete') z.hidden = true; else if (Direct.etat === 'panne') dire('La voix en direct n\'a pas pu se charger ici.'); });
-function lancer(id) { for (const u of COURS.unites) { if (id === u.id + '-dial') return Jeu.dialogue(u); const l = u.lecons.find(x => x.id === id); if (l) return Jeu.lecon(l); } }
+function lancer(id) { const d = COURS.depart.find(l => l.id === id); if (d) return Jeu.lecon(d); for (const u of COURS.unites) { if (id === u.id + '-dial') return Jeu.dialogue(u); const l = u.lecons.find(x => x.id === id); if (l) return Jeu.lecon(l); } }
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
   if (D.son) { const z = b.closest('.quiz'); b.classList.add('joue'); try { await Son.jouer(D.son, { v: D.v, lent: !!D.lent }); } catch (x) { if (Son.a(D.son)) dire('Le son n\'a pas pu se charger. Vérifie ta connexion.'); } b.classList.remove('joue'); return; }
   if ('micro' in D) return Jeu.micro(b);
+  if ('oralGo' in D) return Jeu.oral();
   if (D.lecon) return lancer(D.lecon);
   if ('reviser' in D) { const d = Mem.dues().filter(i => MOT[i] || Mem.S.carnet[i]).slice(0, 20); if (d.length) return Jeu.reviser(d); location.hash = 'reviser'; return; }
   if ('fragiles' in D) return Jeu.reviser(Object.entries(Mem.S.cartes).filter(([i, c]) => c.n && (MOT[i] || Mem.S.carnet[i])).sort((a, z) => Mem.souvenir(a[1]) - Mem.souvenir(z[1])).slice(0, 15).map(x => x[0]));
@@ -137,7 +142,7 @@ function ranger(m) { const id = 'c-' + Date.now().toString(36); Mem.carnetMettre
 document.addEventListener('input', e => { if (e.target.id === 'recherche') { recherche = e.target.value; combien = 60; trouver(); } });
 document.addEventListener('submit', e => { if (e.target.matches('.recherche')) e.preventDefault(); if (e.target.matches('.carnet')) { e.preventDefault(); ranger({ fr: $('#c-fr').value.trim(), tr: $('#c-tr').value.trim(), ar: $('#c-ar').value.trim() }); aller(); dire('Ajouté au carnet et aux révisions.'); } });
 document.addEventListener('claude-pret', () => { if (ici === 'parler' && Parler.sans) aller(); if (ici === 'carnet' && !$('#c-fr').value && !$('#c-tr').value) aller(); });
-addEventListener('hashchange', aller);
+addEventListener('hashchange', aller); addEventListener('yalla-dire', e => dire(e.detail));
 
 // --- démarrage ---
 async function demarrer(garde) {
@@ -146,12 +151,12 @@ async function demarrer(garde) {
     const lire = f => fetch('data/' + f).then(r => { if (!r.ok) throw 0; return r.json(); }), [mots, cours] = await Promise.all([lire('mots.json'), lire('cours.json'), Son.charger()]);
     const fine = s => s && s.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');      // espaces insécables du français
     for (const m of mots) { m.fr = fine(m.fr); m.note = fine(m.note); MOT[m.id] = m; }
-    const C = { unite: 'unites', lexique: 'lexique', verbe: 'verbes', pseudo: 'pseudo', son: 'sons', lettre: 'lettres' };
+    const C = { unite: 'unites', lexique: 'lexique', verbe: 'verbes', pseudo: 'pseudo', son: 'sons', lettre: 'lettres', depart: 'depart' };
     for (const r of cours) COURS[C[r.type]].push(r);
     for (const u of COURS.unites) { UNITE[u.id] = u; u.fiche.p = u.fiche.p.map(fine); u.dial.l.forEach(l => l.fr = fine(l.fr)); u.lecons.forEach(l => l.unite = u.id); }
   } catch (e) { $('#attente').textContent = 'Le cours n\'a pas pu se charger. Vérifie ta connexion, puis recharge la page.'; return; }
   if (garde) { Parler.reprendre(garde.parler); if (garde.jeu) { Jeu.reprendre(garde.jeu); } }
-  aller(); const p = prochaine(); if (p) Son.preparer(p.unite);
+  aller(); const p = prochaine(); if (p) Son.preparer(p.unite || 'sons');
   Mem.brancher().catch(() => { }); Parler.brancher(); Quotidien.brancher();
 }
 {

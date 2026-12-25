@@ -10,6 +10,9 @@ Une appli web pour apprendre à parler libanais depuis le français, dix minutes
 | `site/` | Le code de l'appli (HTML, CSS, JavaScript sans dépendance). |
 | `web/` | Ce qui ne sert qu'à la version en ligne : icônes, polices, licences, QR code. |
 | `build/contenu.js` | **Le cours** : mots, dialogues, verbes, sons, alphabet. |
+| `site/js/juge.js` | Le jugement de la prononciation. Mesures et limites : [`build/mesures.md`](build/mesures.md). |
+| `site/js/relecture.js` | Le mode relecture (`#relecture`) : avis, notes vocales, enregistrements, envoi. |
+| `web/oreille/` | Le modèle qui écoute l'élève, sur son appareil. |
 | `src/phon.js` | Transcription vers phonèmes. Doit rester identique à `site/js/phon.js`. |
 
 ## Corriger le cours
@@ -19,11 +22,32 @@ Une appli web pour apprendre à parler libanais depuis le français, dix minutes
 3. Si une transcription a changé, régénérer les sons avec `python3 build/sons.py` (il faut le modèle vocal, voir `build/tts.py`).
 4. `node build/web.js https://benjaminb17.github.io/yalla/` refait `docs/`.
 
+## Recevoir une relecture
+
+La personne qui relit ouvre `#relecture`, puis envoie un fichier `yalla-relecture-….txt`. Ne pas le mettre dans le dépôt : il contient sa voix.
+
+```bash
+python3 build/relecture.py yalla-relecture-2026-12-25.txt
+```
+
+Cette commande liste les corrections, à reporter dans `build/contenu.js`, et contrôle chaque enregistrement. Pour mettre sa voix à la place de la voix de femme (`f`) ou d'homme (`m`), si elle l'a accepté :
+
+```bash
+python3 build/relecture.py yalla-relecture-2026-12-25.txt --poser f
+```
+
+`python3 build/relecture.py --retirer f` revient à la voix artificielle. Refaire ensuite `docs/`. À noter : `build/sons.py` régénère tous les sons et efface les voix posées.
+
+Il faut `ffmpeg` et les paquets Python `numpy scipy soundfile lameenc onnxruntime kaldi-native-fbank`.
+
+## Mise à jour des appareils
+
 Les appareils qui ont installé l'appli prennent la nouvelle version à leur prochaine ouverture avec du réseau.
 
 ## Limites connues
 
-- Le cours a été écrit avec une IA et n'a pas été relu par un locuteur natif. Le drapeau dans l'appli sert à noter les erreurs.
+- Le cours a été écrit avec une IA et n'a pas été relu par un locuteur natif. Le mode relecture et le drapeau servent à noter les erreurs.
 - Les voix sont artificielles, contrôlées par une reconnaissance vocale libanaise et non à l'oreille.
+- La correction orale ne juge ni le `7`, ni le `3`, ni le côté grave de `ṣ ṭ ḍ ẓ`, et n'a pas été essayée sur des élèves francophones.
 
 Éléments tiers et licences : [`docs/LICENCES.txt`](docs/LICENCES.txt).

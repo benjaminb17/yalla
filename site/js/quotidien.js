@@ -20,7 +20,7 @@ const Quotidien = (() => {
   function accueil() {
     const p = prochaine(), d = dues().length, E = Jeu.pause(), debut = !Object.keys(Mem.S.lecons).length && !d;
     if (E) return ['Ta séance t\'attend', `Tu en étais à l'étape ${E.i + 1} sur ${E.steps.length}.`, `<button class="go grand" data-reprendre>Reprendre</button><button class="contour" data-seance>Recommencer</button>`];
-    if (debut) return ['Parle libanais, yalla\u00a0!', 'Le parler du Liban, en douze escales. Tu écoutes, tu répètes, tu discutes.', `<button class="go grand" data-lecon="${p.id}">Commencer : ${h(p.t)}</button>`];
+    if (debut) return ['Parle libanais, yalla\u00a0!', 'Le parler du Liban, en douze escales. Tu commences par les sons, puis tu écoutes, tu répètes, tu discutes.', `<button class="go grand" data-lecon="${p.id}">Commencer : ${h(p.t)}</button>${p.sons ? '<button class="contour" data-sans-sons>Passer les sons, aller aux mots</button>' : ''}`];
     if (Mem.seance()) return ['C\'est fait pour aujourd\'hui', demain(), `${p ? `<button class="contour" data-lecon="${p.id}">Une leçon de plus : ${h(p.t)}</button>` : ''}${d ? `<button class="contour" data-reviser>Réviser ${nb(d, 'mot')}</button>` : ''}`];
     const x = plan(), suite = x.charge ? 'Pas de nouvelle leçon : on consolide d\'abord.' : x.l ? `${x.ids.length ? 'puis' : 'Au programme :'} « ${h(x.l.t)} ».` : 'puis tes mots les plus fragiles.';
     return ['Ta séance du jour', `${x.ids.length ? nb(x.ids.length, 'mot') + ' à réviser' + (x.charge ? '. ' : ', ') : ''}${x.ids.length ? suite : suite.replace(/^puis t/, 'T')} Environ ${x.min} min.`, `<button class="go grand" data-seance>C'est parti</button>${x.ids.length && !x.charge ? '<button class="contour" data-reviser>Réviser seulement</button>' : ''}`];
@@ -59,17 +59,9 @@ const Quotidien = (() => {
   }
   const lien = () => SITE || location.href.split('#')[0];
 
-  // --- corrections signalées par les élèves ---
-  const MOTIFS = ['Ça ne se dit pas', 'Traduction', 'Transcription', 'Écriture arabe', 'Prononciation de la voix'];
-  const corrections = () => lire('yalla.corr', []).filter(c => c && MOT[c.id]);
-  function signaler(id) {
-    const m = MOT[id], d = document.createElement('dialog'); if (!m) return; d.className = 'signal'; d.setAttribute('aria-labelledby', 'sig-t');
-    d.innerHTML = `<form method="dialog"><h2 id="sig-t">Une erreur ?</h2><p><b>${h(m.tr)}</b> ${m.ar ? `<span lang="ar" dir="rtl">${h(m.ar)}</span>` : ''}<br>${h(m.fr)}</p><fieldset><legend>Ce qui cloche</legend>${MOTIFS.map((t, i) => `<label><input type="radio" name="motif" value="${i}" ${i ? '' : 'checked'}>${t}</label>`).join('')}</fieldset><label for="sig-n">Ce qu'il faudrait dire (facultatif)</label><input id="sig-n" maxlength="300" autocomplete="off"><p class="actions"><button class="contour" value="">Annuler</button><button class="go" value="oui">Noter</button></p></form>`;
-    d.onclose = () => { if (d.returnValue === 'oui') { const l = corrections().filter(c => c.id !== id); l.push({ id, motif: +(d.querySelector('[name=motif]:checked') || {}).value || 0, note: d.querySelector('#sig-n').value.trim() }); ecrire('yalla.corr', l); dire('Noté. Tu pourras tout envoyer depuis les réglages.'); } d.remove(); };
-    d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); d.close('oui'); } }); document.body.append(d); d.showModal();
-  }
-  const texteCorr = () => 'Corrections pour Yalla, le libanais :\n' + corrections().map(c => { const m = MOT[c.id]; return `- ${m.tr} (${m.ar}, « ${m.fr} ») : ${MOTIFS[c.motif].toLowerCase()}${c.note ? '. Proposition : ' + c.note : ''}`; }).join('\n');
-  const listeCorr = () => { const l = corrections(); return l.length ? `<ul class="corrections">${l.map(c => `<li><b>${h(MOT[c.id].tr)}</b> ${h(MOTIFS[c.motif].toLowerCase())}${c.note ? ` : ${h(c.note)}` : ''} <button class="lien" data-corr-oter="${h(c.id)}">Retirer</button></li>`).join('')}</ul><button class="contour" data-corr-envoi>${WEB && matchMedia('(pointer:coarse)').matches ? 'Envoyer la liste' : 'Copier la liste'}</button><p class="aide">Envoie-la à la personne qui t'a partagé Yalla.</p>` : `<p>Un mot sonne faux ? Touche le drapeau ${ic('drapeau')} dans une leçon ou dans le lexique. Ta liste apparaîtra ici.</p>`; };
+  // --- relecture : tout se passe dans relecture.js ; ici, l'entrée depuis les réglages ---
+  const relire = () => `<p>Tu connais quelqu'un qui parle libanais ? Le mode relecture passe le cours en revue, mot par mot. La personne dit ce qui cloche${WEB ? ', par écrit ou à voix haute, peut enregistrer les mots avec sa propre voix' : ''}, puis envoie tout d'un coup.</p><p class="actions"><a class="contour" href="#relecture">Ouvrir la relecture</a>${WEB ? '<button class="contour" data-inviter>Inviter à relire</button>' : ''}</p><p class="aide">En cours de leçon, le drapeau ${ic('drapeau')} note une erreur au même endroit.</p>`;
+  const oreille = () => `<p>${Oreille.active ? 'L\'appli t\'écoute et te montre le son à reprendre. Ta voix ne quitte pas cet appareil.' : 'L\'appli peut t\'écouter et te montrer le son à reprendre. C\'est un téléchargement de 67 Mo, une seule fois. Ta voix ne quitte pas cet appareil.'}</p><p class="actions">${Oreille.active ? `<button class="contour" data-oreille-non>Désactiver</button>${Oreille.muet ? '<button class="contour" data-reparler>Reprendre les exercices oraux</button>' : ''}` : '<button class="go" data-oreille>Activer la correction</button>'}</p><p class="aide" id="etat-oreille" role="status"></p>`;
 
   // --- hors connexion ---
   const PAQUETS = () => [...COURS.unites.map(u => u.id), 'lexique', 'verbes', 'sons'];
@@ -84,7 +76,7 @@ const Quotidien = (() => {
   const bloc = (t, x, id = '') => `<section class="bloc" ${id ? `id="${id}"` : ''}><h2>${t}</h2>${x}</section>`;
   const reglages = () => (WEB ? bloc('Sur ton téléphone', installer(), 'b-tel') + bloc('Rappel quotidien', rappel(), 'b-rappel') + bloc('Partager Yalla', `<p>Chacun a sa propre progression, sur son appareil. Il n'y a pas de compte à créer.</p><button class="go" data-partager>${navigator.share && matchMedia('(pointer:coarse)').matches ? 'Partager le lien' : 'Copier le lien'}</button>`, 'b-partage')
     + bloc('Changer d\'appareil', `<p>Enregistre ta progression dans un fichier, puis ouvre ce fichier ici sur l'autre appareil. Les deux progressions sont réunies, rien n'est écrasé.</p><p class="actions"><button class="contour" data-exporter>Enregistrer ma progression</button><label class="contour" for="importer">Ouvrir un fichier</label><input id="importer" class="cache" type="file" accept=".json,application/json"></p>`)
-    + bloc('Hors connexion', '<p id="hors">…</p>') : '') + bloc('Corrections', listeCorr(), 'b-corr');
+    + bloc('Hors connexion', '<p id="hors">…</p>') : '') + (Oreille.dispo ? bloc('Prononciation corrigée', oreille(), 'b-oreille') : '') + bloc('Relecture', relire(), 'b-corr');
   const habitude = () => !WEB || !Object.keys(Mem.S.lecons).length || lire('yalla.hab', 0) ? '' : `<section class="bande habitude"><h2>Fais-en une habitude</h2><div>${[installee() ? '' : ['telephone', 'b-tel', 'Installe Yalla', 'Une icône sur ton écran d\'accueil.'], ['cloche', 'b-rappel', 'Mets un rappel', 'Dix minutes, à ton heure.'], ['partage', 'b-partage', 'Invite quelqu\'un', 'Chacun garde sa progression.']].filter(Boolean).map(([i, v, t, x]) => `<a href="#reglages" data-vers="${v}">${ic(i)}<b>${t}</b><span>${x}</span></a>`).join('')}</div><button class="lien" data-hab>Ne plus afficher</button></section>`;
 
   let vers = ''; const arriver = () => { const z = vers && document.getElementById(vers); vers = ''; if (z) z.scrollIntoView(); };
@@ -93,12 +85,15 @@ const Quotidien = (() => {
     const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
     if ('seance' in D) return lancer();
     if ('reprendre' in D) return Jeu.reprendre(Jeu.pause());
-    if (D.signaler) return signaler(D.signaler);
+    if ('sansSons' in D) { Mem.option('sansSons', true); return aller(); }
+    if (D.signaler) return Relecture.signaler(D.signaler);
+    if ('oreille' in D) return Oreille.charger();
+    if ('oreilleNon' in D) { Oreille.oublier(); return rafraichir(); }
+    if ('reparler' in D) { Oreille.parler(); return rafraichir() || (location.hash === '#parler' && aller()); }
+    if ('inviter' in D) return envoyer({ title: 'Relire Yalla', text: 'Tu peux relire mon appli de libanais ? Elle te fait écouter chaque mot, et tu dis ce qui cloche, par écrit ou à voix haute.', url: lien() + '#relecture' }, 'Lien copié. Colle-le dans un message.');
     if ('hab' in D) { ecrire('yalla.hab', 1); return rafraichir(); }
     if ('installer' in D && invite) { invite.prompt(); await invite.userChoice; invite = null; return rafraichir(); }
     if ('partager' in D) return envoyer({ title: 'Yalla, le libanais', text: 'J\'apprends à parler libanais avec Yalla. Dix minutes par jour, gratuit et sans compte.', url: lien() }, 'Lien copié. Colle-le dans un message.');
-    if ('corrEnvoi' in D) return envoyer({ text: texteCorr() }, 'Liste copiée.');
-    if (D.corrOter) { ecrire('yalla.corr', corrections().filter(c => c.id !== D.corrOter)); return rafraichir(); }
     if ('tout' in D) return toutCharger();
     if ('exporter' in D) {
       const nom = `yalla-progression-${Mem.jour()}.json`, f = new File([Mem.exporter()], nom, { type: 'application/json' });
@@ -130,6 +125,7 @@ const Quotidien = (() => {
     if (Mem.jour() !== jour) { jour = Mem.jour(); if (!Jeu.ouvert && ['', 'parcours', 'reviser'].includes(location.hash.slice(1))) aller(); }
     if (reg && Date.now() - verif > 36e5) { verif = Date.now(); reg.update().catch(() => { }); } basculer();
   });
+  Oreille.suivre(() => { const z = document.getElementById('etat-oreille'); if (z) z.textContent = { charge: `Téléchargement : ${Math.round(Oreille.part * 100)} %`, prete: 'Prête. Les prochaines leçons auront des exercices oraux corrigés.', panne: 'Le téléchargement a échoué. Vérifie ta connexion.' }[Oreille.etat] || ''; });
   return { WEB, plan, demain, accueil, semaine, habitude, reglages, etatHors, arriver, brancher, basculer, drapeau: id => `<button class="drapeau" data-signaler="${h(id)}" aria-label="Signaler une erreur sur ce mot">${ic('drapeau')}</button>`, envoyer };
 })();
 const demain = Quotidien.demain;
