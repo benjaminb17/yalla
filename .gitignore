@@ -1,0 +1,15 @@
+__pycache__/
+build/wav/
+build/essai/
+build/pilot*
+build/webtest/
+build/voix.onnx
+build/*.out
+build/*.log
+build/juge_*.json
+build/avant.jsonl
+build/fp16.py
+build/int8.py
+build/recoupe.js
+build/cmp.py
+build/try.js

@@ -1,0 +1,9 @@
+Yalla, le libanais : éléments tiers
+
+- Voix : modèle « tiny-voca-neural-levantine-code-switching » (oddadmix), licence Apache 2.0.
+  Les sons MP3 ont été produits avec ce modèle. Fichiers voix/poids-*.json : ses poids, convertis en demi-précision.
+- Exécution du modèle dans le navigateur : onnxruntime-web 1.17.3 (Microsoft), licence MIT. Fichiers voix/ort*.
+- Polices : Lalezar et Readex Pro, licence SIL Open Font License 1.1.
+- Répétition espacée : algorithme FSRS-5, paramètres par défaut publiés.
+
+Textes complets dans le dossier licences/.
