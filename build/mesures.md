@@ -45,4 +45,4 @@ Le modèle (5,73 millions de paramètres, Apache 2.0) est publié avec ses poids
 | 60 | 77 s | 0,666 | 0,555 |
 | 400 | 550 s | 0,666 | 0,526 |
 
-Le réentraînement tourne donc ici (0,4 s par pas). Ce que cela ne montre pas : une vraie voix est plus difficile (il faut aligner chaque son sur l'enregistrement), et un écart plus petit ne garantit pas une meilleure prononciation. Avant de remplacer la voix, comparer à l'aveugle avec la personne qui relit.
+Script : `build/essai_voix.py`. Le réentraînement tourne donc ici (0,4 s par pas). Ce que cela ne montre pas : une vraie voix est plus difficile (il faut aligner chaque son sur l'enregistrement), et un écart plus petit ne garantit pas une meilleure prononciation. Avant de remplacer la voix, comparer à l'aveugle avec la personne qui relit.
