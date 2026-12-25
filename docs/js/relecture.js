@@ -1,5 +1,5 @@
 // La relecture : une personne qui parle libanais passe le cours en revue, note ou dit ce qui cloche, enregistre les mots avec sa voix,
-// puis envoie tout d'un coup. Tout reste sur son appareil jusqu'à l'envoi.
+// puis tout part : tout seul si le lien d'invitation contient une boîte (boite.js), sinon en un fichier quand elle le décide.
 const Relecture = (() => {
   const QUOI = ['La voix', 'La transcription', 'L\'arabe', 'Le français', 'Ça ne se dit pas comme ça'], ACC = '_accord', GEN = '_general';
   let A = new Map(), base = null, sect = null, pos = -1, libre = null, brouillon = {}, fichier = null, lu = null;
@@ -8,7 +8,7 @@ const Relecture = (() => {
   const ouvrir = () => base = base || new Promise((ok, non) => { const r = indexedDB.open('yalla-relecture', 1); r.onupgradeneeded = () => { r.result.createObjectStore('avis', { keyPath: 'id' }); r.result.createObjectStore('sons'); }; r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
   const faire = async (t, mode, f) => { const b = await ouvrir(); return new Promise((ok, non) => { const x = b.transaction(t, mode), q = f(x.objectStore(t)); x.oncomplete = () => ok(q && q.result); x.onerror = x.onabort = () => non(x.error); }); };
   const lire = () => lu = lu || (async () => { for (const a of await faire('avis', 'readonly', s => s.getAll())) A.set(a.id, a); await reprendreAnciennes(); })().catch(() => { });
-  const garder = async a => { A.set(a.id, a); fichier = null; try { await faire('avis', 'readwrite', s => s.put(a)); } catch (e) { dire('Cet avis n\'a pas pu être enregistré : la mémoire du navigateur est pleine ou bloquée.'); throw e; } };
+  const garder = async a => { A.set(a.id, a); fichier = null; try { await faire('avis', 'readwrite', s => s.put(a)); if (a.t > (a.envoye || 0)) bientot(); } catch (e) { dire('Cet avis n\'a pas pu être enregistré : la mémoire du navigateur est pleine ou bloquée.'); throw e; } };
   const sonLire = k => faire('sons', 'readonly', s => s.get(k)), sonOter = k => faire('sons', 'readwrite', s => s.delete(k));
   const sonGarder = async (k, b) => faire('sons', 'readwrite', s => s.put({ type: b.type, t: Date.now(), octets: b.octets }, k)), enBlob = x => new Blob([x.octets], { type: x.type });
   // les erreurs notées avec l'ancienne version du drapeau
@@ -45,12 +45,12 @@ const Relecture = (() => {
     await lire(); if (!z()) return; if (sect && !libre) return fiche(); if (voie && !libre) return studio(); entete(true);
     const L = sections(), T = compte(L.flatMap(s => s.l)), V = liste(), dits = V.l.filter(dite).length, neufs = nouveaux().length;
     z().innerHTML = `<div class="avancement"><div><b>${T.vus}</b><span>relus sur ${T.n}</span></div><div><b>${T.non}</b><span>à corriger</span></div><div><b>${dits}</b><span>dits avec ta voix</span></div></div>
-      <p class="actions"><button class="go grand" data-r-suite>${T.vus ? 'Continuer' : 'Commencer'}</button><button class="contour" data-r-envoi ${neufs ? '' : 'disabled'}>${neufs ? `Envoyer mon retour (${neufs})` : 'Rien à envoyer'}</button></p>
-      <p class="aide">Tu peux t'arrêter quand tu veux : tout est gardé sur cet appareil. Envoie ton retour avant une longue pause : certains navigateurs effacent tout après une semaine sans visite. ${vrais().some(a => a.envoye) && !neufs ? '<button class="lien" data-r-tout>Renvoyer tout</button>' : ''}</p>
+      <p class="actions"><button class="go grand" data-r-suite>${T.vus ? 'Continuer' : 'Commencer'}</button>${seule() ? '' : `<button class="contour" data-r-envoi ${neufs ? '' : 'disabled'}>${neufs ? `Envoyer mon retour (${neufs})` : 'Rien à envoyer'}</button>`}</p>${depart()}
+      <p class="aide">Tu peux t'arrêter quand tu veux${seule() ? ' et reprendre plus tard sur cet appareil.' : ' : tout est gardé sur cet appareil. Envoie ton retour avant une longue pause : certains navigateurs effacent tout après une semaine sans visite.'} ${!seule() && vrais().some(a => a.envoye) && !neufs ? '<button class="lien" data-r-tout>Renvoyer tout</button>' : ''}</p>
       ${sansFichier() ? `<p class="aide">Ici, ton retour se copie en texte. Pour enregistrer ta voix et envoyer un fichier, passe par la <a href="${EN_LIGNE}" target="_blank" rel="noopener">version en ligne</a>.</p>` : Micro.absent ? '' : `<div class="preter"><h2>Prête ta voix</h2><p>La voix de l'appli est artificielle. En disant les phrases toi-même, tu peux la remplacer ou aider à l'améliorer. Les ${V.n} premiers mots sont les plus utiles : ils opposent les sons que l'appli distingue mal.</p><p class="actions"><button class="contour" data-r-studio>${dits ? `Continuer (${dits} sur ${V.l.length})` : 'Enregistrer des mots'}</button></p>${A.has(ACC) ? `<p class="aide">${accords()} <button class="lien" data-r-accord>Changer</button></p>` : ''}</div>`}
       <div class="sections">${L.map((s, i) => { const c = compte(s.l); return `<button data-r-sect="${i}"><b>${h(s.t)}</b><small>${c.vus} sur ${c.n}${c.non ? `, ${c.non} à corriger` : ''}</small><i><s style="width:${c.vus / c.n * 100}%"></s></i></button>`; }).join('')}</div>
       <h2>Une remarque générale ?</h2><div class="remarque">${saisie(A.get(GEN) || {}, GEN)}<button class="contour" data-r-general>Enregistrer la remarque</button></div>`;
-    brouillon = {}; preparer(neufs ? false : true);
+    brouillon = {}; if (!seule()) preparer(neufs ? false : true);
   }
   const saisie = (a, id) => `<label class="cache" for="r-note">Ta remarque</label><textarea id="r-note" rows="3" maxlength="1500" placeholder="Écris en deux mots, en français, en arabe ou en arabizi">${h(a.note || '')}</textarea><div class="vocal" data-r-pour="${h(id)}" data-r-quoi="vocal">${etatSon(a.vocal, 'vocal')}</div>`;
   // dans Claude, la page ne peut pas créer de fichier : le retour se copie en texte, sans enregistrement
@@ -67,7 +67,7 @@ const Relecture = (() => {
     const { l } = voie, x = l[voie.i], a = dite(x); entete(false);
     z().innerHTML = `<div class="tete"><button data-r-retour>${ic('retour')}Sommaire</button><h2>Ta voix</h2><small>${l.filter(dite).length} sur ${l.length}</small></div><div class="relu studio"><div class="mot"><p class="ar grand" lang="ar" dir="rtl">${h(x.ar)}</p><p class="lb" dir="ltr">${h(x.tr)}</p><p class="sens">${h(x.fr)}</p></div>
       <div class="oral" data-r-pour="${h(x.id)}" data-r-quoi="voix"><button class="bouche" data-r-dire aria-label="Enregistrer">${ic('micro')}</button><p class="etat" role="status">${a ? 'Enregistré. Touche le micro pour refaire' : 'Touche le micro et dis-le comme dans la vraie vie'}</p></div>
-      <p class="actions fin"><button class="passer" data-r-avant aria-label="Précédent" ${voie.i ? '' : 'disabled'}>${ic('retour')}</button>${a ? `<button class="contour" data-r-rejoue>${ic('son')}Réécouter</button><button class="go" data-r-apres>Suivant</button>` : '<button class="passer" data-r-apres="1">Passer</button>'}</p>${voie.i ? '' : '<p class="aide">Dans un endroit calme, le téléphone à une vingtaine de centimètres. « Suivant » lance tout de suite l\'enregistrement d\'après. Si la phrase écrite est fausse, passe-la : tu pourras la corriger dans la relecture.</p>'}</div>`;
+      <p class="actions fin"><button class="passer" data-r-avant aria-label="Précédent" ${voie.i ? '' : 'disabled'}>${ic('retour')}</button>${a ? `<button class="contour" data-r-rejoue>${ic('son')}Réécouter</button><button class="go" data-r-apres>Suivant</button>` : '<button class="passer" data-r-apres="1">Passer</button>'}</p>${voie.i ? '' : '<p class="aide">Dans un endroit calme, le téléphone à une vingtaine de centimètres. « Suivant » lance tout de suite l\'enregistrement d\'après. Si la phrase écrite est fausse, passe-la : tu pourras la corriger dans la relecture.</p>'}${depart()}</div>`;
   }
   async function enregistrerVoie() {
     if (Micro.actif) return Micro.fin(); try { await accord(); } catch (e) { return; } if (!voie) return;
@@ -84,7 +84,7 @@ const Relecture = (() => {
     const x = libre || sect.l[pos], a = A.get(x.id) || {}, faux = brouillon.id === x.id ? brouillon.faux : a.ok === false && avis(x); if (brouillon.id !== x.id) brouillon = { id: x.id, faux, quoi: new Set(faux ? a.quoi : []) };
     z().innerHTML = `${libre ? '' : `<div class="tete"><button data-r-retour>${ic('retour')}Sommaire</button><h2>${h(sect.t)}</h2><small>${pos + 1} sur ${sect.l.length}</small></div>`}<div class="relu">${corps(x)}
       ${faux ? `<fieldset class="quoi"><legend>Qu'est-ce qui cloche ?</legend>${QUOI.map((t, i) => `<button type="button" data-r-q="${i}" aria-pressed="${brouillon.quoi.has(i)}">${t}</button>`).join('')}</fieldset>${saisie(a, x.id)}<p class="actions fin"><button class="passer" data-r-annule>Annuler</button><button class="go" data-r-faux>${libre ? 'Noter' : 'Noter et continuer'}</button></p>`
-        : `<p class="actions fin"><button class="contour" data-r-cloche>À corriger</button><button class="go" data-r-juste>${ic('oui')}Tout est juste</button></p>${libre ? '' : `<p class="actions fin"><button class="passer" data-r-prec ${pos ? '' : 'disabled'}>Précédent</button><button class="passer" data-r-saute>Passer</button></p>`}`}</div>`;
+        : `<p class="actions fin"><button class="contour" data-r-cloche>À corriger</button><button class="go" data-r-juste>${ic('oui')}Tout est juste</button></p>${libre ? '' : `<p class="actions fin"><button class="passer" data-r-prec ${pos ? '' : 'disabled'}>Précédent</button><button class="passer" data-r-saute>Passer</button></p>`}`}${libre ? '' : depart()}</div>`;
   }
   const montrer = () => { fiche(); if (!libre) scrollTo(0, 0); const x = libre || sect.l[pos]; if (!x.formes && !x.textes) Son.jouer(x.tr, { v: x.g === 'm' ? 'm' : 'f' }).catch(() => { }); };
   function avancer(d = 1) {
@@ -128,6 +128,20 @@ const Relecture = (() => {
     } catch (e) { c.innerHTML = '<p class="aide">Le micro n\'est pas disponible. Autorise-le dans les réglages du navigateur, puis recharge la page.</p>'; }
   }
 
+  // --- envoi au fil de l'eau : 12 s après le dernier avis, une minute au plus tard, puis dès que le réseau le permet ---
+  let minuteur = 0, premier = 0, enVol = false, etatVol = '', essais = 0; const seule = () => Boite.prete && etatVol !== 'refus', TAILLE = 5e6;
+  const mots = () => { const n = nouveaux().length; return etatVol === 'refus' ? 'L\'envoi automatique ne marche plus. Envoie ton retour avec le bouton, et préviens la personne qui t\'a partagé Yalla.' : enVol ? 'Envoi en cours…' : !n ? (vrais().length ? 'Tout est bien arrivé. Tu peux fermer la page.' : 'Tes réponses partiront toutes seules.') : etatVol === 'attendre' ? `En attente : ${n}. Ça partira dès que le réseau revient.` : `En attente : ${n}. Ça part tout seul.`; };
+  const depart = () => Boite.prete ? `<p class="aide envoi" data-r-etat>${mots()}</p>` : '', montrerEtat = () => document.querySelectorAll('[data-r-etat]').forEach(p => p.textContent = mots());
+  function bientot(d = 12000) { if (!Boite.prete || etatVol === 'refus') return; const t = Date.now(); premier = premier || t; clearTimeout(minuteur); minuteur = setTimeout(partirSeul, Math.max(0, Math.min(d, premier + 60000 - t))); montrerEtat(); }
+  async function partirSeul() {
+    clearTimeout(minuteur); if (enVol || !Boite.prete || etatVol === 'refus') return; await lire(); if (!nouveaux().length) return montrerEtat();
+    enVol = true; premier = 0; montrerEtat(); let r = 'attendre'; const P = await composer(nouveaux(), TAILLE).catch(() => null);
+    if (P) r = await Boite.deposer(P.corps, P.message); if (r === 'ok') for (const a of P.l) if (A.get(a.id) === a) await garder({ ...a, envoye: P.t }).catch(() => { });
+    enVol = false; const change = etatVol !== r && r === 'refus'; etatVol = r; montrerEtat(); if (change && z() && !sect && !voie) peindre();
+    if (r === 'ok') { essais = 0; if (nouveaux().length) bientot(1500); } else if (r === 'attendre') { premier = Date.now(); clearTimeout(minuteur); minuteur = setTimeout(partirSeul, Math.min(6e5, 2e4 * 2 ** essais++)); }
+  }
+  addEventListener('online', () => { essais = 0; partirSeul(); }); document.addEventListener('visibilitychange', () => { if (Boite.prete && lu) partirSeul(); });
+
   // --- envoi : un seul fichier texte, lisible en haut, avec les enregistrements en bas ---
   const b64 = o => { const u = new Uint8Array(o); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   const ligne = a => { const x = un(a.id); return x ? `- ${x.tr}${x.ar ? ` (${x.ar}, « ${x.fr} »)` : ` (${x.fr})`} : ${(a.quoi || []).map(i => QUOI[i].toLowerCase()).join(', ') || 'à revoir'}.${a.note ? ` ${a.note}` : ''}${a.vocal ? ' [note vocale]' : ''}` : `- ${a.id} : ${a.note || ''}`; };
@@ -136,10 +150,15 @@ const Relecture = (() => {
     return [`Relecture de Yalla, le ${new Date().toLocaleDateString('fr-FR')}`, `${T.vus} éléments relus sur ${T.n}, ${T.non} à corriger. Dans cet envoi, avis : ${l.filter(a => a.ok !== undefined).length}, phrases enregistrées : ${l.filter(a => a.id !== ACC && a.voix).length}.`, acc ? `Accord pour la voix : dans l'appli ${acc.appli ? 'oui' : 'non'}, entraîner la voix artificielle ${acc.voix ? 'oui' : 'non'}, améliorer la correction ${acc.juge ? 'oui' : 'non'}.` : '', g && (g.note || g.vocal) ? `Remarque générale : ${g.note || ''}${g.vocal ? ' [note vocale]' : ''}` : '', non.length ? '\nÀ corriger\n' + non.map(ligne).join('\n') : ''].filter(Boolean).join('\n');
   }
   async function preparer(tout) {
-    const l = tout ? [...A.values()] : nouveaux(); fichier = null; if (!l.length) return; const sons = {}, t = Date.now();
-    for (const a of l) if (a.id !== ACC) for (const k of ['voix', 'vocal']) if (a[k]) { const s = await sonLire(a.id + '|' + k).catch(() => null); if (s) sons[a.id + '|' + k] = { type: s.type, b64: b64(s.octets) }; }
+    const l = tout ? [...A.values()] : nouveaux(); fichier = null; if (!l.length) return; const P = await composer(l, Infinity);
+    fichier = { ...P, f: new File([P.corps], `yalla-relecture-${Mem.jour()}.txt`, { type: 'text/plain' }) };
+  }
+  // max : au-delà de cette taille de sons, le reste attend l'envoi suivant
+  async function composer(liste, max) {
+    const l = [], sons = {}, t = Date.now(); let poids = 0;
+    for (const a of liste) { if (poids > max) break; l.push(a); if (a.id !== ACC) for (const k of ['voix', 'vocal']) if (a[k]) { const s = await sonLire(a.id + '|' + k).catch(() => null); if (s) { sons[a.id + '|' + k] = { type: s.type, b64: b64(s.octets) }; poids += s.octets.byteLength; } } }
     const texte = resume(l), D = { yallaRelecture: 1, le: new Date().toISOString(), accord: (({ appli = false, voix = false, juge = false }) => ({ appli, voix, juge }))(A.get(ACC) || {}), avis: l.filter(a => a.id !== ACC).map(a => { const x = un(a.id); return { ...a, ...(x ? { tr: x.tr, ar: x.ar, fr: x.fr } : {}) }; }), sons };
-    fichier = { l, t, texte, f: new File([texte + '\n\n=== Données pour la mise à jour, à laisser telles quelles ===\n' + JSON.stringify(D)], `yalla-relecture-${Mem.jour()}.txt`, { type: 'text/plain' }) };
+    return { l, t, texte, corps: texte + '\n\n=== Données pour la mise à jour, à laisser telles quelles ===\n' + JSON.stringify(D), message: `Avis : ${l.filter(a => a.ok !== undefined).length}, phrases dites : ${l.filter(a => a.id !== ACC && a.voix).length}` };
   }
   async function envoyer() {
     if (!fichier) await preparer(!nouveaux().length); const F = fichier; if (!F) return; let mode = 'fichier';
@@ -156,11 +175,11 @@ const Relecture = (() => {
   document.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || !b.closest('#relecture')) return; const D = b.dataset, x = libre || (sect && sect.l[pos]);
     if ('rMicro' in D) return enregistrer(b);
-    if ('rEcoute' in D || 'rOter' in D) { const c = b.closest('[data-r-pour]'), k = c.dataset.rPour + '|' + c.dataset.rQuoi; if ('rEcoute' in D) return sonLire(k).then(s => s && Son.jouerBlob(enBlob(s))); await sonOter(k); const a = { ...A.get(c.dataset.rPour), t: Date.now() }; delete a[c.dataset.rQuoi]; await garder(a); c.innerHTML = etatSon(null, c.dataset.rQuoi); return; }
+    if ('rEcoute' in D || 'rOter' in D) { const c = b.closest('[data-r-pour]'), k = c.dataset.rPour + '|' + c.dataset.rQuoi; if ('rEcoute' in D) return sonLire(k).then(s => s && Son.jouerBlob(enBlob(s))); await sonOter(k); const a = { ...A.get(c.dataset.rPour), t: Date.now() }; delete a[c.dataset.rQuoi]; if (Boite.prete && a.envoye) dire('Effacé ici. La copie déjà envoyée reste dans le dossier privé : demande à la personne qui t\'a partagé Yalla de la supprimer.'); await garder(a); c.innerHTML = etatSon(null, c.dataset.rQuoi); return; }
     if ('rSuite' in D) { const L = sections(); return partir(L.find(s => compte(s.l).vus < s.l.length) || L[0]); }
     if (D.rSect) return partir(sections()[+D.rSect]);
     if ('rEnvoi' in D || 'rTout' in D) return envoyer();
-    if ('rGeneral' in D) { await garder({ ...(A.get(GEN) || { id: GEN }), note: document.getElementById('r-note').value.trim(), t: Date.now() }); dire('Remarque gardée. Elle partira avec ton prochain envoi.'); return peindre(); }
+    if ('rGeneral' in D) { await garder({ ...(A.get(GEN) || { id: GEN }), note: document.getElementById('r-note').value.trim(), t: Date.now() }); dire(seule() ? 'Remarque gardée. Elle part toute seule.' : 'Remarque gardée. Elle partira avec ton prochain envoi.'); return peindre(); }
     if ('rAccord' in D) { await accord(true).catch(() => { }); return peindre(); }
     if ('rStudio' in D) { const v = liste(); voie = { l: v.l, i: Math.max(0, v.l.findIndex(q => !dite(q))) }; studio(); return scrollTo(0, 0); }
     if ('rDire' in D) return enregistrerVoie();
@@ -172,8 +191,8 @@ const Relecture = (() => {
     if (D.rQ) { const i = +D.rQ; brouillon.quoi.has(i) ? brouillon.quoi.delete(i) : brouillon.quoi.add(i); return b.setAttribute('aria-pressed', brouillon.quoi.has(i)); }
     if ('rAnnule' in D) { if (libre) return fermerLibre(); brouillon = { id: x.id, faux: false, quoi: new Set() }; return fiche(); }
     if ('rJuste' in D) { Micro.fin(); const a = { ...(A.get(x.id) || {}), id: x.id, sig: signe(x), ok: true, quoi: [], note: '', t: Date.now() }; if (a.vocal) { delete a.vocal; sonOter(x.id + '|vocal').catch(() => { }); } await garder(a); return avancer(); }
-    if ('rFaux' in D) { Micro.fin(); await garder({ ...(A.get(x.id) || {}), id: x.id, sig: signe(x), ok: false, quoi: [...brouillon.quoi].sort(), note: document.getElementById('r-note').value.trim(), t: Date.now() }); if (libre) dire('Noté. Tu pourras tout envoyer d\'un coup depuis les réglages.', ['Voir', () => { if (Jeu.ouvert) Jeu.fermer(false); location.hash = 'relecture'; }]); return avancer(); }
+    if ('rFaux' in D) { Micro.fin(); await garder({ ...(A.get(x.id) || {}), id: x.id, sig: signe(x), ok: false, quoi: [...brouillon.quoi].sort(), note: document.getElementById('r-note').value.trim(), t: Date.now() }); if (libre) dire(seule() ? 'Noté. Ça part tout seul.' : 'Noté. Tu pourras tout envoyer d\'un coup depuis les réglages.', ['Voir', () => { if (Jeu.ouvert) Jeu.fermer(false); location.hash = 'relecture'; }]); return avancer(); }
     if ('rSaute' in D) return avancer(); if ('rPrec' in D) return avancer(-1);
   });
-  return { peindre, signaler, sommaire() { sect = voie = null; }, get enCours() { return !!sect; }, nombre: () => nouveaux().length, charger: lire, etat: () => ({ A, S: sections() }), resume: () => resume(nouveaux()) };
+  return { auto() { if (Boite.prete) lire().then(partirSeul); }, peindre, signaler, sommaire() { sect = voie = null; }, get enCours() { return !!sect; }, nombre: () => nouveaux().length, charger: lire, etat: () => ({ A, S: sections() }), resume: () => resume(nouveaux()) };
 })();

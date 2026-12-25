@@ -8,8 +8,10 @@ const ecrit = (f, t) => { fs.mkdirSync(path.dirname(path.join(D, f)), { recursiv
 // --- page ---
 let H = lit('index.html');
 const TITRE = 'Yalla, le libanais', DESC = 'Apprends à parler libanais, dix minutes par jour : leçons, dialogues, sons et révisions. Gratuit, sans compte.';
-const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'";
-H = H.replace('<html lang="fr">', `<html lang="fr" data-web data-site="${SITE}">`)
+const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'";
+// la boîte aux lettres de la relecture : dépôt privé « <site>-retours » du même compte GitHub
+const BOITE = process.env.BOITE || (([, c, n]) => c ? `${c}/${n}-retours` : '')(/^https:\/\/([\w-]+)\.github\.io\/([\w-]+)/.exec(SITE) || []);
+H = H.replace('<html lang="fr">', `<html lang="fr" data-web data-site="${SITE}" data-boite="${BOITE}">`)
   .replace(/<meta name="claude:search"[^>]*>\n/, '').replace(/<link rel="preconnect"[^\n]*\n<link rel="stylesheet" href="https:[^\n]*\n/, '<link rel="stylesheet" href="polices/polices.css">\n')
   .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`)
   .replace('initial-scale=1">', `initial-scale=1, viewport-fit=cover">

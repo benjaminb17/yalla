@@ -60,7 +60,8 @@ const Quotidien = (() => {
   const lien = () => SITE || location.href.split('#')[0];
 
   // --- relecture : tout se passe dans relecture.js ; ici, l'entrée depuis les réglages ---
-  const relire = () => `<p>Tu connais quelqu'un qui parle libanais ? Le mode relecture passe le cours en revue, mot par mot. La personne dit ce qui cloche${WEB ? ', par écrit ou à voix haute, peut enregistrer les mots avec sa propre voix' : ''}, puis envoie tout d'un coup.</p><p class="actions"><a class="contour" href="#relecture">Ouvrir la relecture</a>${WEB ? '<button class="contour" data-inviter>Inviter à relire</button>' : ''}</p><p class="aide">En cours de leçon, le drapeau ${ic('drapeau')} note une erreur au même endroit.</p>`;
+  const relire = () => `<p>Tu connais quelqu'un qui parle libanais ? Le mode relecture passe le cours en revue, mot par mot. La personne dit ce qui cloche${WEB ? ', par écrit ou à voix haute, peut enregistrer les mots avec sa propre voix' : ''}, ${Boite.prete ? 'et tout arrive au fur et à mesure' : 'puis envoie tout d\'un coup'}.</p><p class="actions"><a class="contour" href="#relecture">Ouvrir la relecture</a>${WEB ? '<button class="contour" data-inviter>Inviter à relire</button>' : ''}</p><p class="aide">En cours de leçon, le drapeau ${ic('drapeau')} note une erreur au même endroit.</p>`;
+  const inviter = () => envoyer({ title: 'Relire Yalla', text: 'Tu peux relire mon appli de libanais ? Elle te fait écouter chaque mot, et tu dis ce qui cloche, par écrit ou à voix haute.' + (Boite.hote ? ' Tes réponses m\'arrivent toutes seules. Ouvre ce lien dans Safari ou Chrome :' : ''), url: Boite.hote ? Boite.lien() : lien() + '#relecture' }, 'Lien copié. Colle-le dans un message.');
   const oreille = () => `<p>${Oreille.active ? 'L\'appli t\'écoute et te montre le son à reprendre. Ta voix ne quitte pas cet appareil.' : 'L\'appli peut t\'écouter et te montrer le son à reprendre. C\'est un téléchargement de 67 Mo, une seule fois. Ta voix ne quitte pas cet appareil.'}</p><p class="actions">${Oreille.active ? `<button class="contour" data-oreille-non>Désactiver</button>${Oreille.muet ? '<button class="contour" data-reparler>Reprendre les exercices oraux</button>' : ''}` : '<button class="go" data-oreille>Activer la correction</button>'}</p><p class="aide" id="etat-oreille" role="status"></p>`;
 
   // --- hors connexion ---
@@ -90,7 +91,7 @@ const Quotidien = (() => {
     if ('oreille' in D) return Oreille.charger();
     if ('oreilleNon' in D) { Oreille.oublier(); return rafraichir(); }
     if ('reparler' in D) { Oreille.parler(); return rafraichir() || (location.hash === '#parler' && aller()); }
-    if ('inviter' in D) return envoyer({ title: 'Relire Yalla', text: 'Tu peux relire mon appli de libanais ? Elle te fait écouter chaque mot, et tu dis ce qui cloche, par écrit ou à voix haute.', url: lien() + '#relecture' }, 'Lien copié. Colle-le dans un message.');
+    if ('inviter' in D) return inviter();
     if ('hab' in D) { ecrire('yalla.hab', 1); return rafraichir(); }
     if ('installer' in D && invite) { invite.prompt(); await invite.userChoice; invite = null; return rafraichir(); }
     if ('partager' in D) return envoyer({ title: 'Yalla, le libanais', text: 'J\'apprends à parler libanais avec Yalla. Dix minutes par jour, gratuit et sans compte.', url: lien() }, 'Lien copié. Colle-le dans un message.');
@@ -126,6 +127,6 @@ const Quotidien = (() => {
     if (reg && Date.now() - verif > 36e5) { verif = Date.now(); reg.update().catch(() => { }); } basculer();
   });
   Oreille.suivre(() => { const z = document.getElementById('etat-oreille'); if (z) z.textContent = { charge: `Téléchargement : ${Math.round(Oreille.part * 100)} %`, prete: 'Prête. Les prochaines leçons auront des exercices oraux corrigés.', panne: 'Le téléchargement a échoué. Vérifie ta connexion.' }[Oreille.etat] || ''; });
-  return { WEB, plan, demain, accueil, semaine, habitude, reglages, etatHors, arriver, brancher, basculer, drapeau: id => `<button class="drapeau" data-signaler="${h(id)}" aria-label="Signaler une erreur sur ce mot">${ic('drapeau')}</button>`, envoyer };
+  return { inviter, WEB, plan, demain, accueil, semaine, habitude, reglages, etatHors, arriver, brancher, basculer, drapeau: id => `<button class="drapeau" data-signaler="${h(id)}" aria-label="Signaler une erreur sur ce mot">${ic('drapeau')}</button>`, envoyer };
 })();
 const demain = Quotidien.demain;

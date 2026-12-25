@@ -12,6 +12,7 @@ Une appli web pour apprendre à parler libanais depuis le français, dix minutes
 | `build/contenu.js` | **Le cours** : mots, dialogues, verbes, sons, alphabet. |
 | `site/js/juge.js` | Le jugement de la prononciation. Mesures et limites : [`build/mesures.md`](build/mesures.md). |
 | `site/js/relecture.js` | Le mode relecture (`#relecture`) : avis, notes vocales, enregistrements, envoi. |
+| `site/js/boite.js` | L'envoi automatique des relectures vers un dépôt GitHub privé. |
 | `web/oreille/` | Le modèle qui écoute l'élève, sur son appareil. |
 | `src/phon.js` | Transcription vers phonèmes. Doit rester identique à `site/js/phon.js`. |
 
@@ -24,13 +25,19 @@ Une appli web pour apprendre à parler libanais depuis le français, dix minutes
 
 ## Recevoir une relecture
 
-La personne qui relit ouvre `#relecture`, puis envoie un fichier `yalla-relecture-….txt`. Ne pas le mettre dans le dépôt : il contient sa voix.
+**Automatique.** La page `#boite` de l'appli crée un lien d'invitation. Avec ce lien, avis et enregistrements arrivent au fur et à mesure dans le dépôt privé `yalla-retours`, dossier `retours/`. Le lien contient une clé GitHub limitée à ce dépôt : ne le donner qu'à la personne qui relit, et ne jamais l'écrire ici.
+
+```bash
+python3 build/relecture.py ../yalla-retours/retours
+```
+
+**À la main.** Sans ce lien, la personne ouvre `#relecture`, puis envoie un fichier `yalla-relecture-….txt`. Ne pas le mettre dans ce dépôt : il contient sa voix.
 
 ```bash
 python3 build/relecture.py yalla-relecture-2026-12-25.txt
 ```
 
-Cette commande liste les corrections, à reporter dans `build/contenu.js`, et contrôle chaque enregistrement. Pour mettre sa voix à la place de la voix de femme (`f`) ou d'homme (`m`), si elle l'a accepté :
+L'une ou l'autre commande liste les corrections, à reporter dans `build/contenu.js`, et contrôle chaque enregistrement. Pour mettre sa voix à la place de la voix de femme (`f`) ou d'homme (`m`), si elle l'a accepté :
 
 ```bash
 python3 build/relecture.py yalla-relecture-2026-12-25.txt --poser f
