@@ -6,14 +6,10 @@ clips=[json.loads(l) for l in open('build/clips.jsonl')]
 PRISES=json.load(open('build/prises.json')) if os.path.exists('build/prises.json') else {}
 def work(c):
     os.environ['OMP_NUM_THREADS']='1'
-    import tts
+    import choix
     out={}
     for g in c['g']:
-        # un mot isolé est dit un peu plus lentement
-        n=len(c['tr'].split()); sp=0.88 if n==1 else 0.93 if n<=3 else 0.97
-        sp,pr=PRISES.get(g+'|'+c['tr'],(sp,1)); S0,T0=tts.adoucir(c['sym'],c['stress']) if pr>1 else (c['sym'],c['stress']); a,_=tts.synth(S0,T0,{'m':'lv_male','f':'lv_female'}[g],sp,pr)
-        act=a[np.abs(a)>0.02]; rms=np.sqrt((act**2).mean()) if act.size else .1
-        a=a*min(0.13/rms,0.97/np.abs(a).max()); a=a.astype(np.float32)
+        a=choix.dire(c['tr'],g,*PRISES.get(g+'|'+c['tr'],(choix.base(c['tr']),1,'ɪ','eː')))
         sf.write(f"build/wav/{c['i']:04d}_{g}.wav",a,24000)
         e=lameenc.Encoder(); e.set_bit_rate(48); e.set_in_sample_rate(24000); e.set_channels(1); e.set_quality(2); e.silence()
         out[g]=(bytes(e.encode((a*32767).astype(np.int16).tobytes())+e.flush()),len(a)/24000)

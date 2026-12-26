@@ -102,11 +102,18 @@ def retirer(voix):
 def main():
     if sys.argv[1] == '--retirer': return retirer(sys.argv[2] if len(sys.argv) > 2 else 'mf')
     d = reunir(sys.argv[1], sys.argv[sys.argv.index('--de') + 1] if '--de' in sys.argv else None); os.makedirs(DOS, exist_ok=True); ac = d['accord']; print('Reçu le', d['le'][:10], '| accord :', ', '.join(k for k in ('appli', 'voix', 'juge') if ac[k]) or 'seulement pour aider à corriger')
-    faux = [a for a in d['avis'] if a['id'] != '_general' and (a.get('ok') is False or a.get('vocal'))]; print('Avis :', sum('ok' in a for a in d['avis'])); print('\nÀ corriger :', len(faux))
+    faux = [a for a in d['avis'] if a['id'] != '_general' and a['id'][:2] != 'q:' and (a.get('ok') is False or a.get('vocal'))]; print('Avis :', sum('ok' in a for a in d['avis'])); print('\nÀ corriger :', len(faux))
     for a in faux: print(f"- [{a['id']}] {a.get('tr', '')} | {a.get('ar', '')} | {a.get('fr', '')} -> {', '.join(QUOI[i] for i in a.get('quoi', [])) or 'à revoir'}. {a.get('note', '')}{' [note vocale]' if a.get('vocal') else ''}")
     for a in d['avis']:
         if a['id'] == '_general' and (a.get('note') or a.get('vocal')): print('\nRemarque générale :', a.get('note', ''), '[note vocale]' if a.get('vocal') else '')
-    A = {a['id']: a for a in d['avis']}; sons, bruit = {}, {}
+    A = {a['id']: a for a in d['avis']}; sons, bruit = {}, {}; rep = [a for a in d['avis'] if a.get('rep')]
+    if rep:
+        QS = {q['id']: q for q in json.load(open(chemin('site/sons/questions.json')))}; CL = json.load(open(chemin('build/voix-essai.json'))); pts = {}
+        print('\nRéponses :', len(rep))
+        for a in rep:
+            q = QS.get(a['id'], {}); c = CL.get(a['id'], {}).get(a['rep']); pts[c or a['rep']] = pts.get(c or a['rep'], 0) + (1 if a['id'] in CL else 0)
+            print(f"- [{a['id']}] {q.get('q', '')} {q.get('tr', '')} -> {a['rep']}{f' = {c}' if c else ''}{' : ' + a['note'] if a.get('note') else ''}{' [note vocale]' if a.get('vocal') else ''}")
+        if any(pts.values()): print('Comparaison des voix :', {k: v for k, v in pts.items() if v})
     for k, s in d['sons'].items():
         i, genre = k.rsplit('|', 1); octets = base64.b64decode(s['b64']); tr = A.get(i, {}).get('tr', i)
         if genre == 'vocal': sf.write(os.path.join(DOS, 'note_' + nom(tr) + '.wav'), decoder(octets, 16000), 16000); continue

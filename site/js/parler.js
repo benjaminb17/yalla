@@ -13,7 +13,7 @@ const Parler = (() => {
   const SCHEMA = `TRANSCRIPTION OBLIGATOIRE (champ "tr"), lue telle quelle par une voix de synthèse :
 - 7 = ح, 3 = ع, 2 = ء et ق (le ق se dit 2), kh = خ, gh = غ, ch = ش, j = ج, y = ي consonne, w = و consonne, h = ه. Emphatiques : ṣ ṭ ḍ ẓ.
 - Voyelles brèves a, i, o ; « ou » se lit comme en français. Longues : â ê î ô. é en fin de mot (baddé, inté, 7ilwé).
-- Imâla libanaise : le long â s'écrit ê (libnên, bêb, wlêd, tnên), sauf près d'un son de gorge, d'une emphatique ou de r (nâr, khâlé, ṭâlib).
+- Imâla libanaise : le long â s'écrit ê (libnên, bêb, wlêd, tnên), sauf près d'un son de gorge, d'une emphatique ou de r (nâr, khâlé, 3âlé).
 - Consonne double = doublée (baddé, sitté). Article collé par un trait d'union et assimilé : l-bêt, ch-chams, 3al bêt, bil lêl.
 - Exemples : mar7aba, kîfak ?, chou ismik ?, baddé 2ahwé, 3am bit3allam libnêné, ra7 rou7 3al ba7r, ma ba3rif, mnichrab, 2addêch s-sê3a ?`;
   function consigne() {

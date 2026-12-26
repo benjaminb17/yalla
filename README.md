@@ -20,7 +20,7 @@ Une appli web pour apprendre à parler libanais depuis le français, dix minutes
 
 1. Modifier `build/contenu.js`.
 2. `node build/plan.js` met à jour les données.
-3. Si une transcription a changé, régénérer les sons avec `python3 build/sons.py` (il faut le modèle vocal, voir `build/tts.py`).
+3. Si une transcription a changé, chercher les meilleures prises avec `python3 build/choix.py` (environ 4 minutes), puis régénérer les sons avec `python3 build/sons.py` (il faut le modèle vocal, voir `build/tts.py`).
 4. `node build/web.js https://benjaminb17.github.io/yalla/` refait `docs/`.
 
 ## Recevoir une relecture
@@ -30,6 +30,8 @@ Une appli web pour apprendre à parler libanais depuis le français, dix minutes
 ```bash
 python3 build/relecture.py ../yalla-retours/retours
 ```
+
+**Poser des questions.** `python3 build/questions.py` fabrique les questions affichées en haut de la relecture : un choix à toucher, et une comparaison de voix à l'aveugle. Les réponses arrivent avec le reste.
 
 **À la main.** Sans ce lien, la personne ouvre `#relecture`, puis envoie un fichier `yalla-relecture-….txt`. Ne pas le mettre dans ce dépôt : il contient sa voix.
 

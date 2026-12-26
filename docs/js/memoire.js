@@ -2,9 +2,10 @@
 // Copie immédiate dans le navigateur ; copie durable et privée dans data/users/<id>/ quand la page tourne dans Claude.
 const Mem = (() => {
   const CLE = 'yalla.v1', JOUR = 864e5;
-  const vide = () => ({ opt: { genre: '', ar: true, but: 20, voix: 'alterne', t: 0 }, lecons: {}, jours: {}, cartes: {}, carnet: {}, uid: '' });
+  const vide = () => ({ opt: { genre: '', ar: true, but: 20, voix: 'f', t: 0 }, lecons: {}, jours: {}, cartes: {}, carnet: {}, uid: '' });
   let S = vide(), ecoute = [], etat = 'local', docs = null;
   try { const x = JSON.parse(localStorage.getItem(CLE) || 'null'); if (x) S = { ...vide(), ...x, opt: { ...vide().opt, ...x.opt } }; } catch (e) { }
+  const ancienne = () => { if (S.opt.voix === 'alterne') S.opt.voix = 'f'; }; ancienne();      // ancien réglage par défaut
 
   const jour = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const minuit = (n = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
@@ -32,7 +33,7 @@ const Mem = (() => {
   const plus = (a, b, k) => { const r = { ...a }; for (const i in b || {}) if (!r[i] || (b[i][k] || 0) > (r[i][k] || 0)) r[i] = b[i]; return r; };
   function fusion(b) {
     S.cartes = plus(S.cartes, b.cartes, 'l'); S.lecons = plus(S.lecons, b.lecons, 't'); const faites = [S.jours, b.jours || {}].flatMap(J => Object.keys(J).filter(j => J[j].s)); S.jours = plus(S.jours, b.jours, 'n'); faites.forEach(j => { S.jours[j] = { ...S.jours[j], s: 1 }; }); S.carnet = plus(S.carnet, b.carnet, 't');
-    if (b.opt && (b.opt.t || 0) > (S.opt.t || 0)) S.opt = { ...S.opt, ...b.opt };
+    if (b.opt && (b.opt.t || 0) > (S.opt.t || 0)) { S.opt = { ...S.opt, ...b.opt }; ancienne(); }
   }
   const part = { profil: () => ({ opt: S.opt, lecons: S.lecons, jours: S.jours }), cartes: () => ({ cartes: S.cartes }), carnet: () => ({ carnet: S.carnet }) };
   const trie = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
@@ -88,7 +89,7 @@ const Mem = (() => {
       const x = JSON.parse(txt); if (!x || x.yalla !== 1) throw new Error('forme');
       const nb = v => typeof v === 'number' && isFinite(v), tx = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
       const tri = (o, re, f) => { const r = {}; for (const k of Object.keys(o || {}).slice(0, 5000)) { const v = re.test(k) && o[k] && typeof o[k] === 'object' && f(o[k], k); if (v) r[k] = v; } return r; }, ID = /^[\w-]{1,60}$/;
-      const O = x.opt || {}, opt = {}; if (['m', 'f', 'x'].includes(O.genre)) opt.genre = O.genre; if (typeof O.ar === 'boolean') opt.ar = O.ar; if (O.sansSons === true) opt.sansSons = true; if ([10, 20, 40].includes(O.but)) opt.but = O.but; if (['alterne', 'f', 'm'].includes(O.voix)) opt.voix = O.voix; if (nb(O.t)) opt.t = Math.min(O.t, Date.now());
+      const O = x.opt || {}, opt = {}; if (['m', 'f', 'x'].includes(O.genre)) opt.genre = O.genre; if (typeof O.ar === 'boolean') opt.ar = O.ar; if (O.sansSons === true) opt.sansSons = true; if ([10, 20, 40].includes(O.but)) opt.but = O.but; if (['deux', 'f', 'm'].includes(O.voix)) opt.voix = O.voix; if (nb(O.t)) opt.t = Math.min(O.t, Date.now());
       const b = {
         opt, cartes: tri(x.cartes, ID, c => ['s', 'd', 'l', 'n', 'o', 'e'].every(k => nb(c[k])) && { s: c.s, d: c.d, l: c.l, n: c.n, o: c.o, e: c.e }),
         lecons: tri(x.lecons, ID, l => nb(l.t) && { t: l.t, n: nb(l.n) ? l.n : 1, p: nb(l.p) ? l.p : 0 }),

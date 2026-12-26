@@ -29,14 +29,14 @@ lecons: [['Les premiers mots', `
 شو الأخبار؟|chou l-akhbâr ?|quoi de neuf ?|Mot à mot : quelles nouvelles ?
 ماشي الحال|mêché l-7âl|ça va, ça roule
 مع السلامة|ma3 s-salêmé|au revoir|Mot à mot : avec la paix.
-يلا باي|yalla bay|allez, salut !|Le plus entendu de tous. Souvent : yalla bay, bay, bay…
+يلا باي|yalla bye|allez, salut !|Le plus entendu de tous. Se dit comme l'anglais « bye ». Souvent : yalla bye, bye, bye…
 تصبح على خير|tiṣba7 3a khêr|bonne nuit (à un homme)|À une femme : tiṣba7é 3a khêr.`]],
 dial: ['Sur la Corniche', `
 f|Maya|مرحبا كريم! كيفك؟|mar7aba Karîm ! kîfak ?|Salut Karim ! Ça va ?
 m|Karim|أهلا مايا! منيح، الحمدلله. وإنتِ؟|ahla Maya ! mnî7, l-7amdilla. w inté ?|Salut Maya ! Bien, Dieu merci. Et toi ?
 f|Maya|ماشي الحال. شو الأخبار؟|mêché l-7âl. chou l-akhbâr ?|Ça va. Quoi de neuf ?
 m|Karim|كلّو منيح. رايح عالبحر|killo mnî7. râyi7 3al ba7r.|Tout va bien. Je vais à la mer.
-f|Maya|حلو، يلا، باي!|7ilo, yalla, bay !|Sympa ! Allez, salut !
+f|Maya|حلو، يلا، باي!|7ilo, yalla, bye !|Sympa ! Allez, salut !
 m|Karim|الله معك|alla ma3ik.|Au revoir. (Dieu soit avec toi)`],
 fiche: { t: 'Homme ou femme ?', p: ['En libanais, on ne parle pas pareil à un homme et à une femme. Tout se joue souvent sur la dernière voyelle.', 'Quand tu parles de toi, c\'est ton adjectif qui change.'],
  tab: [['À un homme', 'À une femme', ''], ['kîfak', 'kîfik', 'ça va ?'], ['inta', 'inté', 'toi'], ['ma3ak', 'ma3ik', 'avec toi'], ['mnî7', 'mnî7a', 'bien (selon qui parle)']] } });
@@ -64,8 +64,8 @@ lecons: [['Moi, toi, lui, elle', `
 كيف منقول؟|kîf min2oul ?|comment on dit ?`],
 ['Ma vie en deux mots', `
 شو بتشتغل؟|chou btichtighil ?|tu fais quoi dans la vie ? (à un homme)|À une femme : chou btichtighlé ?
-أنا طالب|ana ṭâlib|je suis étudiant||m
-أنا طالبة|ana ṭâlbé|je suis étudiante||f
+أنا تلميذ|ana tilmîz|je suis étudiant||m
+أنا تلميذة|ana tilmîzé|je suis étudiante||f
 بشتغل ببنك|bichtighil bi bank|je travaille dans une banque
 وين ساكن؟|wên sêkin ?|où habites-tu ? (à un homme)|À une femme : wên sêkné ?
 ساكن بباريس|sêkin bi Barîz|j'habite à Paris (dit par un homme)||m
@@ -79,8 +79,8 @@ f|Nour|من وين إنت، توما؟|min wên inta, Toma ?|D'où viens-tu, Tho
 m|Toma|من فرنسا. عم بتعلّم لبناني|min faransa. 3am bit3allam libnêné.|De France. J'apprends le libanais.
 f|Nour|برافو! بتحكي منيح!|brâvo ! bti7ké mnî7 !|Bravo ! Tu parles bien !
 m|Toma|لأ، شوي بس. شو بتشتغلي؟|la2, chwayy bass. chou btichtighlé ?|Non, juste un peu. Tu fais quoi dans la vie ?
-f|Nour|أنا طالبة. ساكنة هون، بالحمرا|ana ṭâlbé. sêkné hôn, bil 7amra.|Je suis étudiante. J'habite ici, à Hamra.`],
-fiche: { t: 'Pas de verbe « être »', p: ['Au présent, on colle simplement les deux mots : « ana ṭâlib », moi étudiant. « houwwé libnêné », lui libanais.', 'Les huit personnes du libanais. Il n\'y a pas de vouvoiement : inta suffit, même avec un inconnu.'],
+f|Nour|أنا تلميذة. ساكنة هون، بالحمرا|ana tilmîzé. sêkné hôn, bil 7amra.|Je suis étudiante. J'habite ici, à Hamra.`],
+fiche: { t: 'Pas de verbe « être »', p: ['Au présent, on colle simplement les deux mots : « ana tilmîz », moi étudiant. « houwwé libnêné », lui libanais.', 'Les huit personnes du libanais. Il n\'y a pas de vouvoiement : inta suffit, même avec un inconnu.'],
  tab: [['Pronom', 'Sens'], ['ana', 'moi, je'], ['inta', 'toi (homme)'], ['inté', 'toi (femme)'], ['houwwé', 'lui, il'], ['hiyyé', 'elle'], ['ni7na', 'nous'], ['into', 'vous (plusieurs)'], ['hinné', 'eux, elles']] } });
 
 U.push({ id: 'achrafieh', lieu: 'Achrafieh', ville: 'Beyrouth', theme: 'La famille', but: 'Présenter les tiens au déjeuner du dimanche',
@@ -632,41 +632,41 @@ const S = [
 { k: '2', ar: 'ء ق', t: 'Le petit arrêt', d: 'L\'air se bloque une fraction de seconde, comme entre les deux « o » de « oh-oh ! ». En libanais, le ق se prononce presque toujours ainsi.', ex: 'قهوة|2ahwé|café;لأ|la2|non;هلّق|halla2|maintenant', p: [['قلب|2alb|cœur', 'كلب|kalb|chien'], ['قال|2âl|il a dit', 'حال|7âl|état']] },
 { k: 'r', ar: 'ر', t: 'Le r roulé', d: 'La pointe de la langue tape derrière les dents, comme en italien. Ne mets jamais un r français ici : ce serait un gh.', ex: 'راس|râs|tête;برّا|barra|dehors;كتير|ktîr|très', p: [['مرا|mara|femme', 'مرّة|marra|une fois']] },
 { k: 'ṣ ṭ ḍ ẓ', ar: 'ص ط ض ظ', t: 'Les emphatiques', d: 'Même consonne, mais la langue se creuse et la bouche devient grave. La voyelle voisine s\'assombrit : a devient presque « o ». C\'est elle qu\'il faut écouter.', ex: 'صيف|ṣêf|été;طيّب|ṭayyib|bon;ضيعة|ḍay3a|village', p: [['صبّ|ṣabb|il a versé', 'سبّ|sabb|il a insulté'], ['ضلّ|ḍall|il est resté', 'دلّ|dall|il a indiqué']] },
-{ k: 'h', ar: 'ه', t: 'Le h soufflé', d: 'Un h anglais, léger : « hello ». Les francophones l\'oublient, or il change le mot.', ex: 'هون|hôn|ici;هوا|hawa|vent;قهوة|2ahwé|café', p: [['هوا|hawa|vent', 'حوا|7awa|Ève']] },
-{ k: 'ê', ar: 'ا', t: 'Le â qui penche', d: 'C\'est la signature du libanais : là où l\'arabe écrit un long â, on entend souvent ê. Liban se dit libnên, porte se dit bêb. Près d\'un son de gorge ou d\'une emphatique, le â reste â.', ex: 'لبنان|libnên|Liban;باب|bêb|porte;تلاتة|tlêté|trois', p: [['ملك|malik|roi', 'مالك|mêlik|propriétaire']] },
+{ k: 'h', ar: 'ه', t: 'Le h soufflé', d: 'Un h anglais, léger : « hello ». Les francophones l\'oublient, or il change le mot.', ex: 'هون|hôn|ici;هوا|hawa|vent;قهوة|2ahwé|café', p: [['فهم|fahm|compréhension', 'فحم|fa7m|charbon']] },
+{ k: 'ê', ar: 'ا', t: 'Le â qui penche', d: 'C\'est la signature du libanais : là où l\'arabe écrit un long â, on entend souvent ê. Liban se dit libnên, porte se dit bêb. Près d\'un son de gorge ou d\'une emphatique, le â reste â.', ex: 'لبنان|libnên|Liban;باب|bêb|porte;تلاتة|tlêté|trois', p: [] },
 { k: 'bb, mm…', ar: 'ّ', t: 'Les consonnes doubles', d: 'Appuie et tiens la consonne, comme en italien. Doubler ou non change le sens.', ex: 'بدّي|baddé|je veux;ستّة|sitté|six;سكّر|sikkar|sucre', p: [['حمام|7amêm|pigeons', 'حمّام|7ammêm|salle de bains'], ['كسر|kasar|il a cassé', 'كسّر|kassar|il a mis en morceaux']] }];
 
-// Alphabet : lettre, nom, transcription, astuce, mot d'exemple
-const A = `ا|alif|â, ê|Une barre droite. Porte les voyelles.|باب|bêb
-ب|bê|b|Un point dessous.|بيت|bêt
-ت|tê|t|Deux points dessus.|تلج|talj
+// Alphabet : lettre, nom, transcription, astuce, mot d'exemple, sa transcription, son sens
+const A = `ا|alif|â, ê|Une barre droite. Porte les voyelles.|باب|bêb|porte
+ب|bê|b|Un point dessous.|بيت|bêt|maison
+ت|tê|t|Deux points dessus.|تلج|talj|neige
 ث|sê|t ou s|Trois points. Rare à l'oral.|
-ج|jîm|j|Le j français.|جبل|jabal
-ح|7a|7|Même forme que jîm, sans point.|حلو|7ilo
-خ|kha|kh|Un point dessus.|خبز|khibiz
-د|dêl|d|Ne s'attache pas à la suivante.|دقيقة|d2î2a
+ج|jîm|j|Le j français.|جبل|jabal|montagne
+ح|7a|7|Même forme que jîm, sans point.|حلو|7ilo|joli, sucré
+خ|kha|kh|Un point dessus.|خبز|khibiz|pain
+د|dêl|d|Ne s'attache pas à la suivante.|دقيقة|d2î2a|minute
 ذ|zêl|d ou z|Un point sur le dêl.|
-ر|ra|r|Roulé. Ne s'attache pas.|راس|râs
-ز|zên|z|Un point sur le ra.|زيت|zêt
-س|sîn|s|Trois petites dents.|سمك|samak
-ش|chîn|ch|Trois dents, trois points.|شمس|chams
-ص|ṣâd|ṣ|S grave.|صحتين|ṣa7tên
-ض|ḍâd|ḍ|D grave, un point.|ضهر|ḍahr
-ط|ṭa|ṭ|T grave.|طيّب|ṭayyib
-ظ|ẓa|ẓ|Z grave, un point.|منظر|manẓar
-ع|3ên|3|Le chiffre 3 en est le miroir.|عين|3ên
-غ|ghên|gh|3ên avec un point.|غالي|ghâlé
-ف|fê|f|Un point.|فوق|fô2
-ق|2âf|2|Deux points. Prononcé 2 en libanais.|قلب|2alb
-ك|kêf|k||كبير|kbîr
-ل|lêm|l||ليل|lêl
-م|mîm|m||مي|mayy
-ن|noun|n|Un point au-dessus.|نهر|nahr
-ه|hê|h||هون|hôn
-و|wêw|w, ou, ô|Ne s'attache pas.|وين|wên
-ي|yê|y, î, ê|Deux points dessous.|يوم|yôm
-ة|tê marbouṭa|a, é|Seulement en fin de mot, marque du féminin.|قهوة|2ahwé
-ء|hamzé|2|Le petit arrêt.|لأ|la2`;
+ر|ra|r|Roulé. Ne s'attache pas.|راس|râs|tête
+ز|zên|z|Un point sur le ra.|زيت|zêt|huile
+س|sîn|s|Trois petites dents.|سمك|samak|poisson
+ش|chîn|ch|Trois dents, trois points.|شمس|chams|soleil
+ص|ṣâd|ṣ|S grave.|صحتين|ṣa7tên|bon appétit
+ض|ḍâd|ḍ|D grave, un point.|ضهر|ḍahr|dos
+ط|ṭa|ṭ|T grave.|طيّب|ṭayyib|bon
+ظ|ẓa|ẓ|Z grave, un point.|منظر|manẓar|vue
+ع|3ên|3|Le chiffre 3 en est le miroir.|عين|3ên|œil
+غ|ghên|gh|3ên avec un point.|غالي|ghâlé|cher
+ف|fê|f|Un point.|فوق|fô2|en haut
+ق|2âf|2|Deux points. Prononcé 2 en libanais.|قلب|2alb|cœur
+ك|kêf|k||كبير|kbîr|grand
+ل|lêm|l||ليل|lêl|nuit
+م|mîm|m||مي|mayy|eau
+ن|noun|n|Un point au-dessus.|نهر|nahr|rivière
+ه|hê|h||هون|hôn|ici
+و|wêw|w, ou, ô|Ne s'attache pas.|وين|wên|où
+ي|yê|y, î, ê|Deux points dessous.|يوم|yôm|jour
+ة|tê marbouṭa|a, é|Seulement en fin de mot, marque du féminin.|قهوة|2ahwé|café
+ء|hamzé|2|Le petit arrêt.|لأ|la2|non`;
 
 // Leçons de départ : les sons et les lettres, avant les premiers mots. Tous les mots cités ont déjà un son enregistré.
 const D = [

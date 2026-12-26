@@ -1,0 +1,34 @@
+{
+ "q:homme:kîfak ?": {
+  "Voix 1": "homme du modèle",
+  "Voix 2": "femme rendue grave"
+ },
+ "q:homme:mnî7": {
+  "Voix 1": "femme rendue grave",
+  "Voix 2": "homme du modèle"
+ },
+ "q:homme:choukran": {
+  "Voix 1": "homme du modèle",
+  "Voix 2": "femme rendue grave"
+ },
+ "q:homme:ghâlé": {
+  "Voix 1": "femme rendue grave",
+  "Voix 2": "homme du modèle"
+ },
+ "q:homme:khêr": {
+  "Voix 1": "femme rendue grave",
+  "Voix 2": "homme du modèle"
+ },
+ "q:homme:ṣabâ7 l-khêr": {
+  "Voix 1": "femme rendue grave",
+  "Voix 2": "homme du modèle"
+ },
+ "q:homme:wên sêkin ?": {
+  "Voix 1": "homme du modèle",
+  "Voix 2": "femme rendue grave"
+ },
+ "q:homme:7ammêm": {
+  "Voix 1": "femme rendue grave",
+  "Voix 2": "homme du modèle"
+ }
+}

@@ -15,7 +15,9 @@ const Son = (() => {
   el.onended = arret; el.onerror = arret;
 
   const paquet = p => paquets[p] = paquets[p] || fetch('sons/' + p + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete paquets[p]; throw e; });
-  const voixDe = (r, v) => { const dispo = [r[2] && 'm', r[4] && 'f'].filter(Boolean); if (dispo.includes(v)) return v; const o = Mem.S.opt.voix; return dispo.includes(o) ? o : dispo[Math.random() * dispo.length | 0]; };
+  // sans choix de l'élève : la voix de femme, plus nette et plus juste que celle d'homme (retour de la relecture, build/mesures.md)
+  const tirer = l => { const o = Mem.S.opt.voix; return o === 'deux' ? l[Math.random() * l.length | 0] : l.includes(o) ? o : l.includes('f') ? 'f' : l[0]; };
+  const voixDe = (r, v) => { const dispo = [r[2] && 'm', r[4] && 'f'].filter(Boolean); if (dispo.includes(v)) return v; return tirer(dispo); };
   async function blob(tr, v) {
     const r = idx[tr]; if (!r) return wav(await Direct.dire(tr, v || (Mem.S.opt.voix === 'm' ? 'm' : 'f')));
     const x = voixDe(r, v), [o, n] = x === 'm' ? [r[1], r[2]] : [r[3], r[4]];
@@ -28,7 +30,7 @@ const Son = (() => {
   }
   return {
     async charger() { idx = await (await fetch('data/sons.json')).json(); },
-    a: tr => !!idx[tr], blob, voix: tr => idx[tr] ? ['m', 'f'].filter((_, i) => idx[tr][2 + 2 * i]) : ['m', 'f'], jouerBlob, wav,
+    a: tr => !!idx[tr], blob, tirer, voix: tr => idx[tr] ? ['m', 'f'].filter((_, i) => idx[tr][2 + 2 * i]) : ['m', 'f'], jouerBlob, wav,
     preparer: p => paquet(p).catch(() => { }),
     async jouer(tr, { v, lent } = {}) { const t = ++tour; const b = await blob(tr, v); if (t === tour) await jouerBlob(b, lent); return t === tour; },
     stop() { tour++; el.pause(); arret(); }

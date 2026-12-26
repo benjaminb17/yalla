@@ -11,6 +11,7 @@
   function word(w) {
     const out = [];
     const s = w.toLowerCase().normalize('NFC').replace(/[-'’]/g, '');
+    if (s === 'bye') return ['b', 'a', 'j'];                          // comme en anglais
     if (s === 'alla') return ['ʔ', 'ɑ', 'lˤ', 'lˤ', 'ɑ'];             // Dieu : l sombre
     for (let i = 0; i < s.length;) {
       const two = s.slice(i, i + 2);
@@ -72,6 +73,16 @@
     push('<eos>');
     return { sym, stress };
   }
-  const api = { phonemes, word, stressAt };
+  // En fin de mot, le modèle dit « a » au lieu de i court : kîfik devenait kîfak. Ce code-ci donne le bon son.
+  // À n'utiliser que pour faire parler le modèle : le correcteur, lui, attend les vrais phonèmes. Même règle que coder() dans build/choix.py.
+  const consonne = s => s !== undefined && !V.has(s) && s[0] !== '<' && !/^[.,?!;:]$/.test(s);
+  function pourVoix(p) {
+    const S = p.sym; return { stress: p.stress, sym: S.map((s, k) => {
+      if (s === 'a' && S[k - 1] === 'b' && S[k + 1] === 'j' && !consonne(S[k + 2]) && !V.has(S[k + 2])) return 'aː';
+      if (s !== 'i') return s; let q = k + 1, a = k - 1; while (consonne(S[q])) q++; while (consonne(S[a])) a--;
+      return q > k + 1 && !V.has(S[q]) && V.has(S[a]) ? 'ɪ' : s;
+    }) };
+  }
+  const api = { phonemes, word, stressAt, pourVoix };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Phon = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -28,7 +28,7 @@ const verbes = C.V.map(([fr, base, pa, pt, za, zt, imp]) => {
 const pseudo = C.P.map(([fr, base, a, t, note]) => { const v = { fr, base, pres: a.split(' ').map((x, i) => [x, t.split(' ')[i]]), note }; v.pres.forEach(([x, y], i) => add(y, 'verbes', G8[i] || 'f', x)); return v; });
 const trio = s => { const [ar, tr, fr] = s.split('|').map(clean); add(tr, 'sons', '', ar); return { ar, tr, fr }; };
 const sons = C.S.map(s => ({ k: s.k, ar: s.ar, t: s.t, d: s.d, ex: s.ex.split(';').map(trio), p: s.p.map(x => x.map(trio)) }));
-const alpha = C.A.split('\n').map(l => { const [c, nom, son, astuce, ex] = l.split('|').map(clean); let e = null; if (ex) { const a = l.split('|'); e = { ar: clean(a[4]), tr: clean(a[5]) }; add(e.tr, 'sons', '', e.ar); } return { c, nom, son, astuce, ex: e }; });
+const alpha = C.A.split('\n').map(l => { const [c, nom, son, astuce, ex] = l.split('|').map(clean); let e = null; if (ex) { const a = l.split('|'); e = { ar: clean(a[4]), tr: clean(a[5]), fr: clean(a[6]) }; add(e.tr, 'sons', '', e.ar); } return { c, nom, son, astuce, ex: e }; });
 const depart = C.D.map((d, i) => ({ id: 'sons-' + (i + 1), t: d.t, but: d.but, sons: d.sons, lettres: [...d.lettres], mots: d.mots.split(';').map(trio), ...(d.note ? { note: { ...d.note, ex: d.note.ex.split(';').map(trio) } } : {}) }));
 fs.mkdirSync('site/data', { recursive: true });
 const arr = [...clips.values()].map((c, i) => Object.assign(c, { i }, P.phonemes(c.tr)));

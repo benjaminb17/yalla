@@ -15,7 +15,7 @@ async function creerMoteur(base, progres) {
   const S = await ort.InferenceSession.create(tout.buffer, { executionProviders: ['wasm'] });
   const ID = new Map(M.symboles.map((s, i) => [s, i])), I = a => new ort.Tensor('int64', BigInt64Array.from(a.map(BigInt)), [1, a.length]), F = v => new ort.Tensor('float32', [v], [1]);
   async function phrase(tr, v, vit) {
-    const p = Phon.phonemes(tr); if (p.sym.length < 4) return new Float32Array(0);
+    const p = Phon.pourVoix(Phon.phonemes(tr)); if (p.sym.length < 4) return new Float32Array(0);
     const r = await S.run({ tokens: I(p.sym.map(x => ID.get(x) ?? 4)), stress: I(p.stress), voice: new ort.Tensor('int64', BigInt64Array.from([v === 'm' ? 0n : 1n]), [1]), speed: F(vit), pitch_range: F(1) });
     const a = r.audio.data; let i = 0, j = a.length - 1, e = 0, c = 0;
     while (i < j && Math.abs(a[i]) < .008) i++; while (j > i && Math.abs(a[j]) < .008) j--;

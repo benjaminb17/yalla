@@ -46,3 +46,26 @@ Le modèle (5,73 millions de paramètres, Apache 2.0) est publié avec ses poids
 | 400 | 550 s | 0,666 | 0,526 |
 
 Script : `build/essai_voix.py`. Le réentraînement tourne donc ici (0,4 s par pas). Ce que cela ne montre pas : une vraie voix est plus difficile (il faut aligner chaque son sur l'enregistrement), et un écart plus petit ne garantit pas une meilleure prononciation. Avant de remplacer la voix, comparer à l'aveugle avec la personne qui relit.
+
+## Voix du cours, après la première relecture (26 décembre 2026)
+
+La première relecture par une oreille libanaise a surtout mis en cause la voix, et d'abord celle d'homme.
+
+**Le « -ik » disait « -ak ».** Dans les deux voix, « kîfik ? » (à une femme) sortait « kîfak ». Mesure physique, deuxième résonance de la voyelle finale, tous les mots d'un seul tenant du cours :
+
+| Voix | -ak | -ik, avant | -ik, après | -ik qui sonnent comme -ak |
+| --- | --- | --- | --- | --- |
+| Femme | 1724 Hz | 1729 Hz | 2148 Hz | 9 sur 11, puis 0 |
+| Homme | 1419 Hz | 1543 Hz | 1889 Hz | 8 sur 11, puis 2 |
+
+Correction : le modèle reçoit `ɪ` au lieu de `i` dans la dernière syllabe fermée (`pourVoix` dans `src/phon.js`, `coder` dans `build/choix.py`).
+
+Contrôle sur 120 sons tirés au hasard, avec une transcription libanaise qui n'a pas servi au réglage : lettres fausses 7,3 puis 7,8 % (homme), 4,5 puis 4,8 % (femme). Soit une ou deux lettres d'écart : pas de changement visible hors des « -ik », que cette transcription ne peut pas distinguer (même orthographe arabe).
+
+**Ce qui n'a pas marché.** Le même code dans tout le mot : la même transcription passe de 4,5 à 6,7 % de lettres fausses sur la voix de femme (bi7ké tire vers bî7ké). Dire le mot dans une phrase puis le découper : pas mieux.
+
+**Pas prouvé.** L'oreille automatique entend « éy » pour « ê », la mesure physique ne le confirme pas. Le nouveau code du ê n'est donc posé que sur six mots signalés, en attendant l'avis de la relecture.
+
+**Voix d'homme.** Rapport harmoniques/bruit sur douze mots : 9,6 dB, contre 17,2 pour la voix de femme. La voix de femme rendue grave donne 16,0 dB. Aucune mesure ne dit laquelle est la plus agréable : comparaison à l'aveugle dans la relecture. D'ici là, la voix de femme est celle par défaut, sauf pour les personnages masculins.
+
+**Limite de l'oreille du correcteur.** Elle jugeait « bons » presque tous les mots signalés. Elle sert à corriger un élève, pas à valider la voix du cours.

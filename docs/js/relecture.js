@@ -19,7 +19,7 @@ const Relecture = (() => {
   let S = null, tous = null;
   function sections() {
     if (S) return S; const m = i => ({ ...MOT[i], id: 'm:' + i }), vus = new Set(Object.values(MOT).map(x => x.tr)), sons = [];
-    for (const x of [...COURS.sons.flatMap(o => [...o.ex, ...o.p.flat()]), ...COURS.depart.flatMap(d => d.mots), ...COURS.lettres.filter(l => l.ex).map(l => ({ ...l.ex, fr: `lettre ${l.nom}` }))]) if (!vus.has(x.tr)) { vus.add(x.tr); sons.push({ ...x, id: 's:' + x.tr }); }
+    for (const x of [...COURS.sons.flatMap(o => [...o.ex, ...o.p.flat()]), ...COURS.depart.flatMap(d => d.mots), ...COURS.lettres.filter(l => l.ex).map(l => l.ex)]) if (!vus.has(x.tr)) { vus.add(x.tr); sons.push({ ...x, id: 's:' + x.tr }); }
     S = COURS.unites.map(u => ({ id: u.id, t: `${u.theme}, ${u.lieu}`, l: [...u.lecons.flatMap(l => l.items.map(m)), ...u.dial.l.map((l, i) => ({ ...l, id: `d:${u.id}:${i}`, avant: i ? u.dial.l[i - 1] : null, dial: u.dial.t })), { id: 'f:' + u.id, tr: u.fiche.t, fr: 'Point de langue', textes: u.fiche.p, tableau: u.fiche.tab }] }));
     S.splice(1, 0, { id: 'sons', t: 'Mots des leçons de sons', l: sons });
     for (const l of COURS.lexique) S.push({ id: 'l-' + l.t, t: 'Lexique : ' + l.t, l: l.items.map(m) });
@@ -41,12 +41,25 @@ const Relecture = (() => {
 
   // --- écran ---
   const z = () => document.getElementById('relecture');
+  // --- questions posées à la personne qui relit (sons/questions.json, fabriqué par build/questions.py) : un choix, ou « Autre » avec un mot ou une note vocale ---
+  let Q = null, quest = null; const poserQ = async () => Q = Q || await fetch('sons/questions.json').then(r => r.ok ? r.json() : []).catch(() => []), reste = () => (Q || []).filter(q => !(A.get(q.id) || {}).rep);
+  function question() {
+    const q = quest.l[quest.i], a = A.get(q.id) || {}; entete(false);
+    z().innerHTML = `<div class="tete"><button data-r-retour>${ic('retour')}Sommaire</button><h2>Questions</h2><small>${quest.i + 1} sur ${quest.l.length}</small></div><div class="relu"><h2>${h(q.q)}</h2>
+      ${q.tr ? `<div class="mot"><p class="ar grand" lang="ar" dir="rtl">${h(q.ar)}</p><p class="lb" dir="ltr">${h(q.tr)}</p><p class="sens">${h(q.fr)}</p>${q.v ? `<p class="sons"><button class="ecouter" data-son="${h(q.tr)}" data-v="${q.v}">${ic('son')}Écouter</button></p>` : ''}</div>` : ''}
+      ${q.essai ? `<p class="sons essais">${q.essai.map((_, i) => `<button class="ecouter" data-r-essai="${i}">${ic('son')}Voix ${i + 1}</button>`).join('')}</p>` : ''}
+      <div class="reponses">${q.ch.map(c => `<button data-r-rep="${h(c)}" aria-pressed="${a.rep === c}">${h(c)}</button>`).join('')}${q.autre ? `<button data-r-autre aria-pressed="${a.rep === 'Autre'}">Autre chose</button>` : ''}</div>
+      ${quest.autre || a.rep === 'Autre' ? `<div class="autre">${saisie(a, q.id)}<p class="actions"><button class="go" data-r-rep="Autre">Noter et continuer</button></p></div>` : ''}
+      <p class="actions fin"><button class="passer" data-r-qva="-1" ${quest.i ? '' : 'disabled'}>Précédent</button><button class="passer" data-r-qva="1">Passer</button></p>${depart()}</div>`;
+  }
+  function suivante(d = 1) { quest.i += d; quest.autre = false; Son.stop(); if (quest.i >= quest.l.length) { quest = null; dire('C\'était la dernière question. Merci !'); scrollTo(0, 0); return peindre(); } question(); scrollTo(0, 0); }
   async function peindre() {
-    await lire(); if (!z()) return; if (sect && !libre) return fiche(); if (voie && !libre) return studio(); entete(true);
+    await lire(); if (!z()) return; if (sect && !libre) return fiche(); if (voie && !libre) return studio(); if (quest && !libre) return question(); entete(true); await poserQ(); if (!z() || sect || voie || quest) return;
     const L = sections(), T = compte(L.flatMap(s => s.l)), V = liste(), dits = V.l.filter(dite).length, neufs = nouveaux().length;
     z().innerHTML = `<div class="avancement"><div><b>${T.vus}</b><span>relus sur ${T.n}</span></div><div><b>${T.non}</b><span>à corriger</span></div><div><b>${dits}</b><span>dits avec ta voix</span></div></div>
       <p class="actions"><button class="go grand" data-r-suite>${T.vus ? 'Continuer' : 'Commencer'}</button>${seule() ? '' : `<button class="contour" data-r-envoi ${neufs ? '' : 'disabled'}>${neufs ? `Envoyer mon retour (${neufs})` : 'Rien à envoyer'}</button>`}</p>${depart()}
       <p class="aide">Tu peux t'arrêter quand tu veux${seule() ? ' et reprendre plus tard sur cet appareil.' : ' : tout est gardé sur cet appareil. Envoie ton retour avant une longue pause : certains navigateurs effacent tout après une semaine sans visite.'} ${!seule() && vrais().some(a => a.envoye) && !neufs ? '<button class="lien" data-r-tout>Renvoyer tout</button>' : ''}</p>
+      ${reste().length ? `<div class="preter"><h2>${reste().length > 1 ? `${reste().length} questions pour toi` : 'Une question pour toi'}</h2><p>Des mots et des voix ont changé après une première relecture. Dis si c'est mieux : une réponse à toucher à chaque fois.</p><p class="actions"><button class="go" data-r-questions>Répondre</button></p></div>` : ''}
       ${sansFichier() ? `<p class="aide">Ici, ton retour se copie en texte. Pour enregistrer ta voix et envoyer un fichier, passe par la <a href="${EN_LIGNE}" target="_blank" rel="noopener">version en ligne</a>.</p>` : Micro.absent ? '' : `<div class="preter"><h2>Prête ta voix</h2><p>La voix de l'appli est artificielle. En disant les phrases toi-même, tu peux la remplacer ou aider à l'améliorer. Les ${V.n} premiers mots sont les plus utiles : ils opposent les sons que l'appli distingue mal.</p><p class="actions"><button class="contour" data-r-studio>${dits ? `Continuer (${dits} sur ${V.l.length})` : 'Enregistrer des mots'}</button></p>${A.has(ACC) ? `<p class="aide">${accords()} <button class="lien" data-r-accord>Changer</button></p>` : ''}</div>`}
       <div class="sections">${L.map((s, i) => { const c = compte(s.l); return `<button data-r-sect="${i}"><b>${h(s.t)}</b><small>${c.vus} sur ${c.n}${c.non ? `, ${c.non} à corriger` : ''}</small><i><s style="width:${c.vus / c.n * 100}%"></s></i></button>`; }).join('')}</div>
       <h2>Une remarque générale ?</h2><div class="remarque">${saisie(A.get(GEN) || {}, GEN)}<button class="contour" data-r-general>Enregistrer la remarque</button></div>`;
@@ -114,7 +127,7 @@ const Relecture = (() => {
     document.body.append(d); d.showModal(); await new Promise(ok => d.onclose = ok); const n = k => d.querySelector(`[name=${k}]`).checked; d.remove(); if (d.returnValue !== 'oui') throw new Error('sans réponse'); await garder({ id: ACC, appli: n('appli'), voix: n('voix'), juge: n('juge'), t: Date.now() });
   }
   async function poser(id, k, blob) {
-    try { const octets = await blob.arrayBuffer(); if (octets.byteLength < 400) return false; await sonGarder(id + '|' + k, { type: blob.type, octets }); await garder({ ...(A.get(id) || { id, sig: id[0] === '_' ? '' : signe(un(id)) }), [k]: 1, t: Date.now() }); return true; } catch (e) { dire('L\'enregistrement n\'a pas pu être gardé.'); return false; }
+    try { const octets = await blob.arrayBuffer(); if (octets.byteLength < 400) return false; await sonGarder(id + '|' + k, { type: blob.type, octets }); await garder({ ...(A.get(id) || { id, sig: un(id) ? signe(un(id)) : '' }), [k]: 1, t: Date.now() }); return true; } catch (e) { dire('L\'enregistrement n\'a pas pu être gardé.'); return false; }
   }
   async function enregistrer(b) {
     if (Micro.actif) return Micro.fin(); const c = b.closest('[data-r-pour]'), id = c.dataset.rPour, k = c.dataset.rQuoi, note = k === 'vocal'; if (!note) try { await accord(); } catch (e) { return; }
@@ -144,10 +157,10 @@ const Relecture = (() => {
 
   // --- envoi : un seul fichier texte, lisible en haut, avec les enregistrements en bas ---
   const b64 = o => { const u = new Uint8Array(o); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
-  const ligne = a => { const x = un(a.id); return x ? `- ${x.tr}${x.ar ? ` (${x.ar}, « ${x.fr} »)` : ` (${x.fr})`} : ${(a.quoi || []).map(i => QUOI[i].toLowerCase()).join(', ') || 'à revoir'}.${a.note ? ` ${a.note}` : ''}${a.vocal ? ' [note vocale]' : ''}` : `- ${a.id} : ${a.note || ''}`; };
+  const ligne = a => { const x = un(a.id); if (a.rep) return `- ${((Q || []).find(q => q.id === a.id) || {}).q || a.id} ${((Q || []).find(q => q.id === a.id) || {}).tr || ''} -> ${a.rep}${a.note ? ` : ${a.note}` : ''}${a.vocal ? ' [note vocale]' : ''}`; return x ? `- ${x.tr}${x.ar ? ` (${x.ar}, « ${x.fr} »)` : ` (${x.fr})`} : ${(a.quoi || []).map(i => QUOI[i].toLowerCase()).join(', ') || 'à revoir'}.${a.note ? ` ${a.note}` : ''}${a.vocal ? ' [note vocale]' : ''}` : `- ${a.id} : ${a.note || ''}`; };
   function resume(l) {
     const T = compte(sections().flatMap(s => s.l)), non = l.filter(a => a.ok === false), g = l.find(a => a.id === GEN), acc = A.get(ACC);
-    return [`Relecture de Yalla, le ${new Date().toLocaleDateString('fr-FR')}`, `${T.vus} éléments relus sur ${T.n}, ${T.non} à corriger. Dans cet envoi, avis : ${l.filter(a => a.ok !== undefined).length}, phrases enregistrées : ${l.filter(a => a.id !== ACC && a.voix).length}.`, acc ? `Accord pour la voix : dans l'appli ${acc.appli ? 'oui' : 'non'}, entraîner la voix artificielle ${acc.voix ? 'oui' : 'non'}, améliorer la correction ${acc.juge ? 'oui' : 'non'}.` : '', g && (g.note || g.vocal) ? `Remarque générale : ${g.note || ''}${g.vocal ? ' [note vocale]' : ''}` : '', non.length ? '\nÀ corriger\n' + non.map(ligne).join('\n') : ''].filter(Boolean).join('\n');
+    return [`Relecture de Yalla, le ${new Date().toLocaleDateString('fr-FR')}`, `${T.vus} éléments relus sur ${T.n}, ${T.non} à corriger. Dans cet envoi, avis : ${l.filter(a => a.ok !== undefined).length}, phrases enregistrées : ${l.filter(a => a.id !== ACC && a.voix).length}.`, acc ? `Accord pour la voix : dans l'appli ${acc.appli ? 'oui' : 'non'}, entraîner la voix artificielle ${acc.voix ? 'oui' : 'non'}, améliorer la correction ${acc.juge ? 'oui' : 'non'}.` : '', g && (g.note || g.vocal) ? `Remarque générale : ${g.note || ''}${g.vocal ? ' [note vocale]' : ''}` : '', l.some(a => a.rep) ? '\nRéponses\n' + l.filter(a => a.rep).map(ligne).join('\n') : '', non.length ? '\nÀ corriger\n' + non.map(ligne).join('\n') : ''].filter(Boolean).join('\n');
   }
   async function preparer(tout) {
     const l = tout ? [...A.values()] : nouveaux(); fichier = null; if (!l.length) return; const P = await composer(l, Infinity);
@@ -158,7 +171,7 @@ const Relecture = (() => {
     const l = [], sons = {}, t = Date.now(); let poids = 0;
     for (const a of liste) { if (poids > max) break; l.push(a); if (a.id !== ACC) for (const k of ['voix', 'vocal']) if (a[k]) { const s = await sonLire(a.id + '|' + k).catch(() => null); if (s) { sons[a.id + '|' + k] = { type: s.type, b64: b64(s.octets) }; poids += s.octets.byteLength; } } }
     const texte = resume(l), D = { yallaRelecture: 1, le: new Date().toISOString(), accord: (({ appli = false, voix = false, juge = false }) => ({ appli, voix, juge }))(A.get(ACC) || {}), avis: l.filter(a => a.id !== ACC).map(a => { const x = un(a.id); return { ...a, ...(x ? { tr: x.tr, ar: x.ar, fr: x.fr } : {}) }; }), sons };
-    return { l, t, texte, corps: texte + '\n\n=== Données pour la mise à jour, à laisser telles quelles ===\n' + JSON.stringify(D), message: `Avis : ${l.filter(a => a.ok !== undefined).length}, phrases dites : ${l.filter(a => a.id !== ACC && a.voix).length}` };
+    return { l, t, texte, corps: texte + '\n\n=== Données pour la mise à jour, à laisser telles quelles ===\n' + JSON.stringify(D), message: `Avis : ${l.filter(a => a.ok !== undefined).length}, phrases dites : ${l.filter(a => a.id !== ACC && a.voix).length}${l.some(a => a.rep) ? `, réponses : ${l.filter(a => a.rep).length}` : ''}` };
   }
   async function envoyer() {
     if (!fichier) await preparer(!nouveaux().length); const F = fichier; if (!F) return; let mode = 'fichier';
@@ -182,10 +195,18 @@ const Relecture = (() => {
     if ('rGeneral' in D) { await garder({ ...(A.get(GEN) || { id: GEN }), note: document.getElementById('r-note').value.trim(), t: Date.now() }); dire(seule() ? 'Remarque gardée. Elle part toute seule.' : 'Remarque gardée. Elle partira avec ton prochain envoi.'); return peindre(); }
     if ('rAccord' in D) { await accord(true).catch(() => { }); return peindre(); }
     if ('rStudio' in D) { const v = liste(); voie = { l: v.l, i: Math.max(0, v.l.findIndex(q => !dite(q))) }; studio(); return scrollTo(0, 0); }
+    if ('rQuestions' in D) { quest = { l: reste(), i: 0 }; question(); return scrollTo(0, 0); }
+    if (D.rEssai) return Son.jouerBlob(new Blob([Uint8Array.from(atob(quest.l[quest.i].essai[+D.rEssai]), c => c.charCodeAt(0))], { type: 'audio/mpeg' }));
+    if (D.rQva) { Micro.fin(); return suivante(+D.rQva); }
+    if ('rAutre' in D) { quest.autre = true; question(); return document.getElementById('r-note').focus(); }
+    if (D.rRep) {
+      Micro.fin(); const q = quest.l[quest.i], n = document.getElementById('r-note'), a = { ...(A.get(q.id) || {}), id: q.id, rep: D.rRep, note: D.rRep === 'Autre' && n ? n.value.trim() : '', t: Date.now() };
+      if (a.rep === 'Autre' && !a.note && !a.vocal) return dire('Écris ou dis ta réponse, ou touche « Passer ».'); await garder(a); return suivante();
+    }
     if ('rDire' in D) return enregistrerVoie();
     if ('rRejoue' in D) return sonLire(voie.l[voie.i].id + '|voix').then(s => s && Son.jouerBlob(enBlob(s)));
     if ('rAvant' in D || 'rApres' in D) { Micro.fin(); voie.i += 'rAvant' in D ? -1 : 1; if (voie.i >= voie.l.length) { voie = null; dire('Tu as tout parcouru. Merci !'); return peindre(); } studio(); if (D.rApres === '' && !dite(voie.l[voie.i])) enregistrerVoie(); return; }
-    if ('rRetour' in D) { Micro.fin(); Son.stop(); sect = voie = null; brouillon = {}; await peindre(); return scrollTo(0, 0); }
+    if ('rRetour' in D) { Micro.fin(); Son.stop(); sect = voie = quest = null; brouillon = {}; await peindre(); return scrollTo(0, 0); }
     if (!x) return;
     if ('rCloche' in D) { brouillon.faux = true; fiche(); const n = document.getElementById('r-note'); return n && n.closest('.relu').querySelector('.quoi').scrollIntoView({ block: 'center' }); }
     if (D.rQ) { const i = +D.rQ; brouillon.quoi.has(i) ? brouillon.quoi.delete(i) : brouillon.quoi.add(i); return b.setAttribute('aria-pressed', brouillon.quoi.has(i)); }
@@ -194,5 +215,5 @@ const Relecture = (() => {
     if ('rFaux' in D) { Micro.fin(); await garder({ ...(A.get(x.id) || {}), id: x.id, sig: signe(x), ok: false, quoi: [...brouillon.quoi].sort(), note: document.getElementById('r-note').value.trim(), t: Date.now() }); if (libre) dire(seule() ? 'Noté. Ça part tout seul.' : 'Noté. Tu pourras tout envoyer d\'un coup depuis les réglages.', ['Voir', () => { if (Jeu.ouvert) Jeu.fermer(false); location.hash = 'relecture'; }]); return avancer(); }
     if ('rSaute' in D) return avancer(); if ('rPrec' in D) return avancer(-1);
   });
-  return { auto() { if (Boite.prete) lire().then(partirSeul); }, peindre, signaler, sommaire() { sect = voie = null; }, get enCours() { return !!sect; }, nombre: () => nouveaux().length, charger: lire, etat: () => ({ A, S: sections() }), resume: () => resume(nouveaux()) };
+  return { auto() { if (Boite.prete) lire().then(partirSeul); }, peindre, signaler, sommaire() { sect = voie = quest = null; }, get enCours() { return !!(sect || quest); }, nombre: () => nouveaux().length, charger: lire, etat: () => ({ A, S: sections() }), resume: () => resume(nouveaux()) };
 })();
